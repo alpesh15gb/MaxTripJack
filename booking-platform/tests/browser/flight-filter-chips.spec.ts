@@ -6,6 +6,9 @@ async function setFiltersOpen(page:Page,open:boolean) {
   const dialog=page.getByRole('dialog',{name:'Filter flights',exact:true});
   if(!open){if(await dialog.isVisible())await dialog.getByRole('button',{name:'Close filters',exact:true}).click();return;}
   const trigger=page.getByRole('button',{name:/^Filters/});if(await trigger.isVisible())await trigger.click();
+  // Layover, baggage and alliance filters sit under More filters.
+  const more=page.locator('details.flight-more-filters:visible:not([open]) > summary');
+  if(await more.count())await more.first().click();
 }
 function option(id:string,hour:string,amount:number,carrier='IndiGo',duration=130):Flight {
   const item:Flight=flight('ONWARD',id);

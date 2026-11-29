@@ -60,7 +60,7 @@ for(const width of [null,320])test(`15 fare cards stay aligned and every exact o
  const card=page.locator('.flight-shopping-list .live-flight-card'),disclosure=card.locator('.fare-comparison-trigger');
  await disclosure.press('Enter');await expect(card.getByRole('heading',{name:'Flight details and fare options'})).toBeFocused();
  const track=card.locator('.fare-decision-grid'),offers=track.locator('.fare-option');await expect(offers).toHaveCount(15);
- await expect(offers.first().getByRole('heading')).toHaveText('Corporate fare');await expect(offers.last().getByRole('heading')).toHaveText('Corporate fare');
+ await expect(offers.first().getByRole('heading')).toHaveText(/^Corporate fare/);await expect(offers.last().getByRole('heading')).toHaveText(/^Corporate fare/);
  await page.evaluate(()=>document.fonts.ready);
  const geometry=await track.evaluate(node=>({width:node.clientWidth,content:node.scrollWidth,overflow:getComputedStyle(node).overflowX,cards:Array.from(node.querySelectorAll('.fare-option')).map(offer=>{const box=offer.getBoundingClientRect();return {x:box.x,y:box.y,width:box.width,rows:Array.from(offer.querySelectorAll('.fare-decision-dimensions > div')).map(row=>row.getBoundingClientRect().y),action:offer.querySelector('.fare-option-action button')!.getBoundingClientRect().y};})}));
  expect(geometry.content).toBeGreaterThan(geometry.width);expect(['auto','scroll']).toContain(geometry.overflow);
@@ -71,15 +71,10 @@ for(const width of [null,320])test(`15 fare cards stay aligned and every exact o
  }
  const previous=card.getByRole('button',{name:'Previous fare options',exact:true}),next=card.getByRole('button',{name:'Next fare options',exact:true});
  await expect(previous).toBeVisible();await expect(next).toBeVisible();
- const jump=card.getByRole('combobox',{name:'Jump to fare'});
- await expect(jump.locator('option').last()).toHaveText('Corporate fare · ₹6,400');
- await jump.selectOption('14');
- await expect(offers.last().getByRole('heading')).toBeFocused();
- await expect(offers.last().getByRole('heading')).toBeInViewport({ratio:.95});
- await expect(jump.locator('option:checked')).toHaveText(/15 of 15$/);
+ // The fare cards are the one way to choose; arrows only move between them.
+ await expect(card.getByRole('combobox')).toHaveCount(0);
+ await expect(card.locator('.fare-options-nav')).toContainText(/of 15/);
  expect(provider.requests('/api/travel/review')).toHaveLength(0);
- await jump.selectOption('0');
- await expect(offers.first().getByRole('heading')).toBeFocused();
  await expect(previous).toBeDisabled();
  const start=await track.evaluate(node=>node.scrollLeft);await next.click();await expect.poll(()=>track.evaluate(node=>node.scrollLeft)).toBeGreaterThan(start);
  const advanced=await track.evaluate(node=>node.scrollLeft);await previous.click();await expect.poll(()=>track.evaluate(node=>node.scrollLeft)).toBeLessThan(advanced);
@@ -109,7 +104,7 @@ for(const width of [null,320])test(`15 fare cards stay aligned and every exact o
   await expect(status).toBeInViewport({ratio:.95});await expect(checking).toBeInViewport({ratio:.95});
   for(const action of await offers.locator('.fare-option-action button').all())await expect(action).toBeDisabled();
   await expect(previous).toBeDisabled();await expect(next).toBeDisabled();
-  await expect(jump).toBeDisabled();
+
   // Repeated activation of either the chosen fare or a competing fare is inert.
   await offers.first().locator('.fare-option-action button').evaluate(node=>(node as HTMLButtonElement).click());
   await checking.evaluate(node=>(node as HTMLButtonElement).click());

@@ -1,4 +1,4 @@
-import {test,expect,capture,expectNoHorizontalOverflow,openFlightSearch,continueToTravellerDetails} from './fixtures';
+import {test,expect,capture,expectNoHorizontalOverflow,openFlightSearch,continueToTravellerDetails,toggleResultSearch} from './fixtures';
 
 test('the booking planner and destination cards keep searches accessible',async({page,provider},testInfo)=>{
   await page.goto('/');
@@ -26,6 +26,7 @@ test('journey studio results and reviewed receipt share contrast and clear total
  await openFlightSearch(page);
  const search=page.getByRole('form',{name:'Search availability',exact:true});
  await expect(page.getByRole('heading',{name:'Flights from Mumbai to New Delhi',exact:true})).toBeVisible();
+ await toggleResultSearch(page);
  await expect(search).toBeVisible();
  await capture(page,testInfo,'studio-flight-results');await expectNoHorizontalOverflow(page);
  await page.locator('.fare-comparison-trigger').first().click();await page.getByRole('button',{name:'Check fare & continue',exact:true}).first().click();await expect(page.getByRole('form',{name:'Review and travellers'})).toBeVisible();

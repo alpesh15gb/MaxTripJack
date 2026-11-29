@@ -1,6 +1,7 @@
 import {useCallback, useId, useLayoutEffect, useRef, useState, type FocusEvent, type ReactNode} from 'react';
 
 export default function FareOptionsRail({options, locked, readOnly, children}: {
+  /** One accessible label per fare card, in card order. */
   options: string[];
   locked: boolean;
   readOnly: boolean;
@@ -50,16 +51,6 @@ export default function FareOptionsRail({options, locked, readOnly, children}: {
     node.scrollTo({left, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
   }
 
-  function jumpToFare(index: number) {
-    const node = track.current;
-    const card = node?.children.item(index) as HTMLElement | null;
-    if (!node || !card || locked) return;
-    node.scrollTo({left: card.offsetLeft - (node.children[0] as HTMLElement).offsetLeft, behavior: 'instant'});
-    const heading = card.querySelector('h4');
-    heading?.focus({preventScroll: true});
-    heading?.scrollIntoView({block: 'nearest', inline: 'nearest', behavior: 'instant'});
-  }
-
   function revealFocusedFare(event: FocusEvent<HTMLDivElement>) {
     const node = event.currentTarget;
     const control = event.target;
@@ -79,13 +70,7 @@ export default function FareOptionsRail({options, locked, readOnly, children}: {
   if (readOnly) return <div>{children}</div>;
   return <div className="fare-options-rail" data-single={count === 1 || undefined}>
     {(view.previous || view.next) && <div className="fare-options-nav">
-      {count > 3 ? <label className="fare-jump">
-        <span>Jump to fare</span>
-        <select aria-controls={id} disabled={locked} value="" onChange={event => jumpToFare(Number(event.target.value))}>
-          <option value="" disabled>{view.first === view.last ? view.first : `${view.first}–${view.last}`} of {count}</option>
-          {options.map((label, index) => <option key={index} value={index}>{label}</option>)}
-        </select>
-      </label> : <span>{view.first === view.last ? `Fare ${view.first}` : `Fares ${view.first}–${view.last}`} of {count}</span>}
+      <span aria-live="polite">{view.first === view.last ? `Fare ${view.first}` : `Fares ${view.first}–${view.last}`} of {count}</span>
       <div>
         <button type="button" aria-controls={id} aria-label="Previous fare options" disabled={locked || !view.previous} onClick={() => scrollToCard(-1)}>‹</button>
         <button type="button" aria-controls={id} aria-label="Next fare options" disabled={locked || !view.next} onClick={() => scrollToCard(1)}>›</button>

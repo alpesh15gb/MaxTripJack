@@ -27,7 +27,12 @@ import '@/app/flight-filter-drawer.css';
 import './flight-reference-filters.css';
 import '@/app/booking-journey-visual.css';
 import '@/app/hotel-reference.css';
-import { Fragment,useCallback,useEffect, useMemo,useRef,useState,type MouseEvent } from 'react';
+import { Fragment,useCallback,useEffect, useMemo,useRef,useState,useSyncExternalStore,type MouseEvent } from 'react';
+
+// Phones collapse the results search to its one-line summary; tapping it edits the search.
+const compactViewportQuery='(max-width: 600px)';
+function subscribeCompactViewport(change:()=>void){const media=window.matchMedia(compactViewportQuery);media.addEventListener('change',change);return ()=>media.removeEventListener('change',change);}
+const compactViewportSnapshot=()=>window.matchMedia(compactViewportQuery).matches;
 import { guestDetailsIssues,panRequiredForTraveller,type GuestIssue,type PartySearch } from '@/lib/guest-validation-rules';
 import { guestIssueField,guestNativeIssues,guestsFromForm,parseGuestIssues } from '@/lib/guest-form';
 import { useRouter,useSearchParams } from 'next/navigation';
@@ -241,6 +246,18 @@ function LiveBookingWorkspace({prefill={},routePrefill,adoptRoute,checkoutConfig
   const [hotelReviewFailed,setHotelReviewFailed]=useState(false);
   const [busy,setBusy]=useState(false),[activity,setActivity]=useState(''),[message,setMessage]=useState(prefill.searchInvalid==='1'?'This search link is invalid or its dates have passed. Please choose your journey again.':'');
   const [searchValidation,setSearchValidation]=useState(false);
+  // Multi-city: which flights (1-based) the browser found incomplete on the last submit attempt.
+  const [incompleteLegs,setIncompleteLegs]=useState<number[]>([]);
+  const invalidLegs=useRef<Set<number>|null>(null);
+  function noteInvalidLeg(event:React.FormEvent<HTMLFormElement>){
+    if(product!=='FLIGHT'||!multiCity||!(event.target instanceof Element))return;
+    const leg=Number(event.target.closest<HTMLElement>('[data-flight-leg]')?.dataset.flightLeg??1);
+    if(!invalidLegs.current){
+      invalidLegs.current=new Set();
+      requestAnimationFrame(()=>{const legs=[...invalidLegs.current??[]].sort((a,b)=>a-b);invalidLegs.current=null;setIncompleteLegs(legs);});
+    }
+    invalidLegs.current.add(leg);
+  }
   // One route-entry handoff failure, after its alert commits. Never refocus later
   // messages or interrupt a person who has already started using a control.
   useEffect(()=>{
@@ -778,6 +795,8 @@ function LiveBookingWorkspace({prefill={},routePrefill,adoptRoute,checkoutConfig
   const verificationActive=signInRequired||signInWithoutSelection;
   const checkoutStarted=Boolean(quote)||verificationActive||Boolean(busy&&verificationSelection);
   const inlineFlightSearch=product==='FLIGHT'&&hasFullSearchResults&&Boolean(results)&&!checkoutStarted;
+  const compactViewport=useSyncExternalStore(subscribeCompactViewport,compactViewportSnapshot,()=>false);
+  const compactInlineSearch=inlineFlightSearch&&compactViewport;
   const canWarmSearch=!busy&&!destinationResolving&&!roomView&&!checkoutStarted&&!payment&&!paymentUncertain&&!recoveryBlocked;
   const preloadSearch=Boolean(prefill.date&&!prefill.autoSearch&&!prefill.resumeSelection&&!prefill.flightSearch&&!prefill.browseSearch&&!prefill.searchInvalid);
   const backgroundSearch=useBackgroundSearch({form:searchForm,formKey:JSON.stringify(searchPrefill),enabled:canWarmSearch,editingResults:hasFullSearchResults,preloadOnMount:preloadSearch,read:()=>{
@@ -1027,7 +1046,12 @@ function LiveBookingWorkspace({prefill={},routePrefill,adoptRoute,checkoutConfig
       const end=normalizeBookingDate(String(fields.get('end')??''));
       if(product==='HOTEL'&&end<=date)throw Error('Check-out must be after check-in.');
       const legs=[{from:origin,to:destination,date},...Array.from({length:legCount-1},(_,i)=>({from:String(fields.get(`leg-from-${i+1}`)).toUpperCase(),to:String(fields.get(`leg-to-${i+1}`)).toUpperCase(),date:normalizeBookingDate(String(fields.get(`leg-date-${i+1}`)??''))}))];
-      if(product==='FLIGHT'&&isMultiCitySearch&&legs.some((leg,index)=>leg.from===leg.to||(index>0&&leg.date<legs[index-1].date)))throw Error('Choose different airports and chronological dates for every flight.');
+      if(product==='FLIGHT'&&isMultiCitySearch){
+        const same=legs.findIndex(leg=>leg.from===leg.to);
+        if(same>=0)throw Error(`Flight ${same+1}: choose different departure and arrival airports.`);
+        const early=legs.findIndex((leg,index)=>index>0&&leg.date<legs[index-1].date);
+        if(early>0)throw Error(`Flight ${early+1} departs before flight ${early}. Choose the same day or later.`);
+      }
       const completeRooms=product==='HOTEL'?completeHotelRooms(hotelOccupancy):[];
       const numberOfGuests=completeRooms.reduce((sum,room)=>sum+room.adults+room.childAge.length,0);
       const travellerCount=party.adults+party.children+party.infants;
@@ -1483,7 +1507,8 @@ const top=pending.getBoundingClientRect().top+window.scrollY;window.scrollTo({to
   const showSearchScene=searchingAvailability&&!switchingDate;
   const hasPreviousCheckout=Boolean(recovery.pending)||recovery.pendingCount>0;
   const checkoutLocked=busy||Boolean(payment)||paymentUncertain||recoveryBlocked;
-  const checkoutSteps=checkoutConfigured?['Review trip',quote?.product==='HOTEL'?'Guests & payment':'Travellers & payment','Confirmation']:['Review trip'];
+  const journeySteps=['Search',product==='HOTEL'?'Choose stay':'Choose flight','Review trip',...(checkoutConfigured?[product==='HOTEL'?'Guests & payment':'Travellers & payment','Confirmation']:[])];
+  const progressStep=(label:string,index:number,current:number)=><li key={label} aria-current={index===current?'step':undefined} className={index<current?'is-complete':index===current?'is-current':''}><span aria-hidden="true">{index<current?'✓':index+1}</span>{label}{index===current&&<small className="journey-step-count"> · Step {index+1} of {journeySteps.length}</small>}</li>;
   function showTravellerStep(){
     setTravellersStep(true);
     requestAnimationFrame(()=>{
@@ -1492,7 +1517,7 @@ const top=pending.getBoundingClientRect().top+window.scrollY;window.scrollTo({to
       document.getElementById('booking-review')?.scrollIntoView({block:'start'});
     });
   }
-  const bookingProgress=<ol className="booking-progress" aria-label="Booking progress">{['Search',product==='HOTEL'?'Choose stay':'Choose flight',checkoutConfigured?'Review & pay':'Review selection',...(checkoutConfigured?['Confirmation']:[])].map((label,index)=><li key={label} aria-current={step===index?'step':undefined} className={index<step?'is-complete':index===step?'is-current':''}><span aria-hidden="true">{index<step?'✓':index+1}</span>{label}</li>)}</ol>;
+  const bookingProgress=<ol className="booking-progress" aria-label="Booking progress">{journeySteps.map((label,index)=>progressStep(label,index,step))}</ol>;
   useEffect(()=>{
     const workflow=document.getElementById('main-content');
     const header=document.querySelector('.travel-navigation');
@@ -1621,14 +1646,15 @@ const top=pending.getBoundingClientRect().top+window.scrollY;window.scrollTo({to
       {!hasPreviousCheckout&&recovery.message&&<p className="info-message" role="status">{recovery.message} <Link href="/my-trips">My trips →</Link></p>}
       {!results&&!quote&&<div className="account-tabs booking-product-tabs" aria-label="Booking product"><button type="button" disabled={busy||Boolean(payment)||paymentUncertain||recoveryBlocked} aria-pressed={product==='FLIGHT'} onClick={()=>switchProduct('FLIGHT')}><TravelIcon name="plane" size={17}/>Flights</button><button type="button" disabled={busy||Boolean(payment)||paymentUncertain||recoveryBlocked} aria-pressed={product==='HOTEL'} onClick={()=>switchProduct('HOTEL')}><TravelIcon name="hotel" size={17}/>Stays</button></div>}
       {searchRecovery&&<section id="booking-search-recovery" tabIndex={-1} className="info-message" role="status"><h2>Search again to compare options</h2><p>Previous search results are not available in this tab. Search again to compare other options.</p><p>Your search criteria are kept below. No new availability request is made until you search.</p></section>}
-      <details id="booking-search" className={`booking-search-panel${inlineFlightSearch?' has-inline-flight-search':''}`} hidden={checkoutStarted} open={inlineFlightSearch||!results&&!quote} onToggle={event=>focusOpenedSearch(event.currentTarget)}>
+      <details id="booking-search" className={`booking-search-panel${inlineFlightSearch?' has-inline-flight-search':''}${compactInlineSearch?' is-compact-inline':''}`} hidden={checkoutStarted} open={(inlineFlightSearch&&!compactViewport)||!results&&!quote} onToggle={event=>focusOpenedSearch(event.currentTarget)}>
         {results && hasFullSearchResults ? <summary className="booking-criteria-strip">
           <BookingSearchSummary criteria={submittedSearch} fromCity={originCity} toCity={arrivalCity} stay={product === 'HOTEL' ? hotelStayContext : null}/>
+          {compactInlineSearch&&<span className="booking-criteria-edit"><TravelIcon name="search" size={14}/>Edit</span>}
         </summary> : <summary>
           <span className="search-panel-icon" aria-hidden="true"><TravelIcon name="search" size={18}/></span>
           {results || quote ? <><span>{summaryTitle}</span><small className="search-edit-label">Modify search</small></> : (product==='FLIGHT'?'Flight search details':'Stay search details')}
         </summary>}
-      <form key={JSON.stringify(searchPrefill)} ref={searchForm} onChange={()=>{if(searchValidation){setMessage('');setSearchValidation(false);}}} aria-label="Search availability" className={`white-card live-search${inlineFlightSearch?' flight-inline-search':''}`} onSubmit={event=>{event.preventDefault();void search(event.currentTarget);}}>
+      <form key={JSON.stringify(searchPrefill)} ref={searchForm} onInvalidCapture={noteInvalidLeg} onChange={()=>{if(incompleteLegs.length)setIncompleteLegs([]);if(searchValidation){setMessage('');setSearchValidation(false);}}} aria-label="Search availability" className={`white-card live-search${inlineFlightSearch?' flight-inline-search':''}`} onSubmit={event=>{event.preventDefault();void search(event.currentTarget);}}>
         <fieldset className="live-search-controls" disabled={busy||Boolean(quote)||Boolean(payment)||paymentUncertain||recoveryBlocked}>
           {product==='FLIGHT'&&(inlineFlightSearch?<FlightJourneyButtons value={flightJourney} onChange={changeFlightJourney}/>:<label>Journey type<select value={flightJourney} onChange={event=>changeFlightJourney(event.target.value as FlightJourney)}><option value="one-way">One way</option><option value="round-trip">Round trip</option><option value="multi-city">Multi-city</option></select></label>)}
           {inlineFlightSearch?<FlightResultsRoute from={searchPrefill.from||'BOM'} to={searchPrefill.to||'DEL'} departure={departureField} returning={flightReturnField} searchButton={submitSearch}/>:<>
@@ -1636,7 +1662,8 @@ const top=pending.getBoundingClientRect().top+window.scrollY;window.scrollTo({to
             <div className="form-row">{departureField}{product==='HOTEL'&&<BookingDateInput name="end" label="Check-out" min={today} initial={searchPrefill.end}/>} {flightReturnField}</div>
           </>}
           {product==='FLIGHT'?<details className="booking-party-picker"><summary>{inlineFlightSearch&&<TravelIcon name="user" size={16}/>}<span className="booking-party-description"><strong>Travellers & cabin</strong><small>{inlineFlightSearch?`${draftTravellerCount} traveller${draftTravellerCount===1?'':'s'}`:<>{adults} adult{adults===1?'':'s'}{children?` · ${children} child${children===1?'':'ren'}`:''}{infants?` · ${infants} infant${infants===1?'':'s'}`:''}</>} · {cabin==='PREMIUM_ECONOMY'?'Premium economy':cabin.charAt(0)+cabin.slice(1).toLowerCase()}</small></span><span className="party-edit">Edit</span></summary><div className="form-row"><label>Adults<select value={adults} onChange={event=>{const count=Number(event.target.value);setAdults(count);setInfants(value=>Math.min(value,count));}}>{[1,2,3,4,5,6,7,8,9].map(count=><option key={count}>{count}</option>)}</select></label><label>Children · age 2–11<select value={children} onChange={event=>setChildren(Number(event.target.value))}>{[0,1,2,3,4,5,6,7,8].map(count=><option key={count}>{count}</option>)}</select></label><label>Infants · under 2<select value={infants} onChange={event=>setInfants(Number(event.target.value))}>{Array.from({length:adults+1},(_,count)=><option key={count}>{count}</option>)}</select></label><label>Cabin<select name="cabin" value={cabin} onChange={event=>setCabin(event.target.value)}><option value="ECONOMY">Economy</option><option value="PREMIUM_ECONOMY">Premium economy</option><option value="BUSINESS">Business</option><option value="FIRST">First</option></select></label></div><p className="muted">Children are aged 2–11. Each infant under 2 must travel with an adult.</p></details>:<><label>Rooms<select value={hotelOccupancy.length} onChange={event=>{const count=Number(event.target.value);setHotelOccupancy(current=>Array.from({length:count},(_,index)=>current[index]??{adults:2,childAge:[]}));}}>{[1,2,3,4].map(count=><option key={count}>{count}</option>)}</select></label>{hotelOccupancy.map((room,roomIndex)=><fieldset key={roomIndex}><legend>Room {roomIndex+1} · Guests</legend><div className="form-row"><label>Adults<select value={room.adults} onChange={event=>setHotelOccupancy(current=>current.map((value,index)=>index===roomIndex?{...value,adults:Number(event.target.value)}:value))}>{[1,2,3,4].map(count=><option key={count}>{count}</option>)}</select></label><label>Children<select value={room.childAge.length} onChange={event=>{const count=Number(event.target.value);setHotelOccupancy(current=>current.map((value,index)=>index===roomIndex?{...value,childAge:Array.from({length:count},(_,child)=>value.childAge[child]??'')}:value));}}>{[0,1,2,3].map(count=><option key={count}>{count}</option>)}</select></label>{room.childAge.map((age,childIndex)=><label key={childIndex}>Child {childIndex+1} age at check-in<input type="number" required min={0} max={17} value={age} onChange={event=>setHotelOccupancy(current=>current.map((value,index)=>index===roomIndex?{...value,childAge:value.childAge.map((child,i)=>i===childIndex?(event.target.value===''?'':Number(event.target.value)):child)}:value))}/></label>)}</div></fieldset>)}</>}
-          {product==='FLIGHT'&&multiCity&&<div className="multi-city-legs">{Array.from({length:legCount-1},(_,index)=><fieldset key={index}><legend>Flight {index+2}</legend><div className="form-row"><AirportPicker name={`leg-from-${index+1}`} label="From airport" initialCode={restoredLegs?.[index+1]?.from??''}/><AirportPicker name={`leg-to-${index+1}`} label="To airport" initialCode={restoredLegs?.[index+1]?.to??''}/><BookingDateInput name={`leg-date-${index+1}`} label="Departure" initial={restoredLegs?.[index+1]?.date} min={indiaToday()}/></div></fieldset>)}<button className="secondary" type="button" disabled={legCount>=6} onClick={()=>setLegCount(value=>value+1)}>+ Add flight</button>{legCount>2&&<button className="secondary" type="button" onClick={()=>setLegCount(value=>value-1)}>Remove last flight</button>}</div>}
+          {product==='FLIGHT'&&multiCity&&incompleteLegs.length>0&&<div className="multi-city-error-summary" role="alert"><strong>{incompleteLegs.length===1?`Flight ${incompleteLegs[0]} is incomplete.`:`Flights ${incompleteLegs.join(', ')} are incomplete.`}</strong> Choose both airports and a departure date for each flight.{incompleteLegs.map(leg=><button key={leg} type="button" className="link-button" onClick={()=>searchForm.current?.querySelector<HTMLElement>(leg===1?'.live-search-controls input:invalid, .live-search-controls [aria-invalid="true"]':`[data-flight-leg="${leg}"] :is(input:invalid,[aria-invalid="true"],input:not([type=hidden]))`)?.focus()}>Go to flight {leg}</button>)}</div>}
+          {product==='FLIGHT'&&multiCity&&<div className="multi-city-legs">{Array.from({length:legCount-1},(_,index)=><fieldset key={index} data-flight-leg={index+2} aria-invalid={incompleteLegs.includes(index+2)||undefined} aria-describedby={incompleteLegs.includes(index+2)?`flight-leg-${index+2}-error`:undefined}><legend>Flight {index+2}</legend>{incompleteLegs.includes(index+2)&&<p id={`flight-leg-${index+2}-error`} className="multi-city-leg-error">Flight {index+2}: choose both airports and a departure date.</p>}<div className="form-row"><AirportPicker name={`leg-from-${index+1}`} label="From airport" initialCode={restoredLegs?.[index+1]?.from??''}/><AirportPicker name={`leg-to-${index+1}`} label="To airport" initialCode={restoredLegs?.[index+1]?.to??''}/><BookingDateInput name={`leg-date-${index+1}`} label="Departure" initial={restoredLegs?.[index+1]?.date} min={indiaToday()}/></div></fieldset>)}<button className="secondary" type="button" disabled={legCount>=6} onClick={()=>setLegCount(value=>value+1)}>+ Add flight</button>{legCount>2&&<button className="secondary" type="button" onClick={()=>setLegCount(value=>value-1)}>Remove last flight</button>}</div>}
           {inlineFlightSearch?<PreferredAirlines choices={preferredAirlineChoices} value={activeAirlineQuery} onChange={changePreferredAirline}/>:<><p className="muted search-footnote">{product==='FLIGHT'?'Up to 9 adults and children, plus infants. All results show the estimated total for all travellers.':'Set guests for each room. Child ages must match their dates of birth at check-in.'}</p>{submitSearch}</>}
         </fieldset>{quote&&<p className="muted">To edit your search, return to your selection first.</p>}
       </form></details>
@@ -1658,7 +1685,7 @@ const top=pending.getBoundingClientRect().top+window.scrollY;window.scrollTo({to
       {results&&hasFullSearchResults&&<section id="booking-results" className="live-results" hidden={checkoutStarted||showSearchScene||(product==='HOTEL'&&roomView)} aria-label="Available options" aria-busy={busy&&!switchingDate}>
         {product==='FLIGHT'?<div className="flight-results-breadcrumb-row">
           <nav className="revamp-booking-breadcrumb" aria-label="Booking breadcrumb"><Link href="/">Home</Link><span aria-hidden="true">/</span><Link href="/flights">Flights</Link><span aria-hidden="true">/</span><span aria-current="page">{submittedLegs?.length?'Multi-city':`${originCity||submittedSearch.from} to ${arrivalCity||submittedSearch.to}`}</span></nav>
-          {timeline.length>0&&<details className="flight-nearby-comparison" ref={restoreDateComparison}><summary>Compare nearby dates</summary><FlightDateTimeline days={timeline} selectedDate={submittedSearch.date} returnDate={submittedSearch.returnDate} pendingDate={switchingDate} disabled={busy||Boolean(payment)||paymentUncertain||recoveryBlocked} onPrepare={prepareNearbyDate} onSelect={criteria=>void search(null,criteria)} showFares={showTimelineFares} fares={timelineCalendar.days} pendingFares={timelineCalendar.pending}/></details>}
+          {timeline.length>0&&<details className="flight-nearby-comparison" ref={restoreDateComparison}><summary>Compare nearby dates<span className="flight-nearby-current"> · {travelDateLabel(submittedSearch.date)} selected</span></summary><FlightDateTimeline days={timeline} selectedDate={submittedSearch.date} returnDate={submittedSearch.returnDate} pendingDate={switchingDate} disabled={busy||Boolean(payment)||paymentUncertain||recoveryBlocked} onPrepare={prepareNearbyDate} onSelect={criteria=>void search(null,criteria)} showFares={showTimelineFares} fares={timelineCalendar.days} pendingFares={timelineCalendar.pending}/></details>}
           {cheaperDay&&<p className="flight-cheaper-day" role="note"><TravelIcon name="bell" size={15}/><span>Fares from <strong>{displayMoney(cheaperDay.minor)}</strong> per adult on {travelDateLabel(cheaperDay.date)}, about {displayMoney(cheaperDay.saving)} less than your date.</span><button type="button" className="inline-link" disabled={busy||Boolean(payment)||paymentUncertain||recoveryBlocked} onClick={()=>void search(null,cheaperDay.criteria)}>Search {travelDateLabel(cheaperDay.date)}</button></p>}
           {!checkoutStarted&&<MaxAiInlineAction ariaLabel="Open Max AI travel assistant"/>}
         </div>:<nav className="revamp-booking-breadcrumb" aria-label="Booking breadcrumb"><Link href="/">Home</Link><span aria-hidden="true">/</span><Link href="/hotels">Hotels</Link><span aria-hidden="true">/</span><span aria-current="page">{submittedSearch.city||'Hotel results'}</span></nav>}
@@ -1715,7 +1742,7 @@ const top=pending.getBoundingClientRect().top+window.scrollY;window.scrollTo({to
         }}>
 
         <header className="booking-checkout-hero">
-          <ol className="booking-checkout-progress" aria-label="Booking progress">{checkoutSteps.map((label,index)=><li key={label} aria-current={index===Number(enteringTravellers)?'step':undefined}><span aria-hidden="true">{enteringTravellers&&index===0?'✓':index+1}</span>{label}</li>)}</ol>
+          <ol className="booking-checkout-progress" aria-label="Booking progress">{journeySteps.map((label,index)=>progressStep(label,index,2+Number(enteringTravellers)))}</ol>
           <h1 id="checkout-stage-title" tabIndex={-1}>{enteringTravellers?(quote.product==='HOTEL'?'Who’s staying?':'Who’s travelling?'):'Review your trip'}</h1>
           <p>{enteringTravellers?'Enter the details required to complete your booking.':'Check the itinerary, price and booking conditions before continuing.'}</p>
           <div className="booking-checkout-context-row">
@@ -1776,6 +1803,7 @@ const top=pending.getBoundingClientRect().top+window.scrollY;window.scrollTo({to
               <div className="booking-total"><dt>{checkoutConfigured?'Total payable':'Reviewed total'}</dt><dd>{money(quote.totalMinor)}</dd></div>
               {quote.product==='HOTEL'&&<div className="checkout-pay-split checkout-pay-now"><dt>Pay now</dt><dd>{money(quote.totalMinor)}</dd></div>}
               {quote.product==='HOTEL'&&<div className="checkout-pay-split checkout-pay-property"><dt>Pay at property</dt><dd>Not confirmed by the supplier</dd></div>}
+              {quote.product==='HOTEL'&&<div className="checkout-pay-split checkout-stay-times"><dt>Check-in / check-out times</dt><dd>Set by the property; not supplied for this booking</dd></div>}
             </dl>
             <p className="muted">{quote.product==='HOTEL'?'For all guests and rooms. Local charges such as city tax or a deposit, if any, are set by the property and paid there.':'For all travellers. Supplier taxes and applicable booking charges are included in the reviewed total.'}</p>
           </details>

@@ -93,7 +93,6 @@ export default function BookingFlightCard({
   readOnly = false, selectionMode = 'review', journeyContext, seatInventoryScope,
 }: BookingFlightCardProps) {
   const [expanded, setExpanded] = useState(false);
-  const [drawerFareId, setDrawerFareId] = useState<string>();
   const id = useId();
   const termsId = `${id}-terms`;
   const priceId = `${id}-price`;
@@ -128,7 +127,6 @@ export default function BookingFlightCard({
   function closeFares() {
     dialog.current?.close();
     setExpanded(false);
-    setDrawerFareId(undefined);
   }
 
   function chooseFare(fare: FlightFare) {
@@ -197,8 +195,7 @@ export default function BookingFlightCard({
     const compatible = isCompatible(fare);
     return { fare, name, price, compatible };
   }) : [];
-  const drawerFare = fareChoices.find(choice => choice.compatible && choice.fare.id === (drawerFareId ?? selectedFareId)) ?? fareChoices.find(choice => choice.compatible);
-  const drawerFareChecking = busy && checkingFareId === drawerFare?.fare.id;
+  const drawerFare = offers.length === 1 ? fareChoices.find(choice => choice.compatible) : undefined;
   const routeHeading = !first || !last || combo ? 'Complete itinerary' : first.da.city && last.aa.city
     ? `${first.da.city} → ${last.aa.city}` : `${first.da.code} → ${last.aa.code}`;
 
@@ -264,6 +261,7 @@ export default function BookingFlightCard({
             <strong>{price === null ? 'Price at review' : money(price)}</strong>
             <small>{price === null ? 'All travellers' : 'Estimated total · all travellers'}</small>
           </div>
+          {offers.length > 1 && price !== null && <SeatsLeft fare={fare} scope={seatInventoryScope}/>}
           {showBaseline && (fare.id === baseline?.id || difference > 0) && <p className="fare-price-comparison">
             {difference > 0 ? `+${money(difference)} vs lowest shown fare` : 'Lowest shown estimate'}
           </p>}
@@ -428,16 +426,6 @@ export default function BookingFlightCard({
           </div>}
           {fareCards}
         </div>
-        {offers.length > 1 && drawerFare && <footer className="drawer-fare-footer">
-          <div className="drawer-fare-total">
-            <strong>{drawerFare.price === null ? 'Price at review' : money(drawerFare.price)}</strong>
-            <small>{drawerFare.price === null ? 'Total for all travellers' : 'Estimated total for all travellers'}</small>
-            <label><span className="sr-only">Fare to continue with</span><select value={drawerFare.fare.id} disabled={busy} onChange={event => setDrawerFareId(event.target.value)}>
-              {fareChoices.filter(choice => choice.compatible).map(choice => <option key={choice.fare.id} value={choice.fare.id}>{choice.name}{choice.price === null ? ' · Price at review' : ` · ${money(choice.price)}`}</option>)}
-            </select></label>
-          </div>
-          <button type="button" className="primary" aria-describedby={termsId} disabled={busy} onClick={() => chooseFare(drawerFare.fare)}>{drawerFareChecking ? 'Checking fare…' : 'Select & continue'}</button>
-        </footer>}
       </dialog>}
     </div>}
   </article>;

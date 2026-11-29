@@ -55,3 +55,13 @@ test('numeric public baggage survives handoff as raw text without inferred units
  assert.deepEqual(result?.flights[0].totalPriceList[0].fD.ADULT.bI,{cB:'5',iB:'5'});
  assert.equal(baggageDecisionLabel(result?.flights[0].totalPriceList[0].fD.ADULT.bI?.cB),'5 (unit not supplied)');
 });
+
+test('same-named fares at different prices are told apart by what differs between them',()=>{
+ const base={id:'a',fareIdentifier:'CORPORATE',customerEstimateMinor:100,fD:{ADULT:{rT:0,bI:{iB:'15 Kg',cB:'7 Kg'}}}};
+ const offers=[base,{...base,id:'b',customerEstimateMinor:200,fD:{ADULT:{rT:1,bI:{iB:'25 Kg',cB:'7 Kg'}}}},{...base,id:'c',customerEstimateMinor:300,fD:{ADULT:{rT:1,bI:{iB:'25 Kg',cB:'7 Kg'}}}}];
+ assert.deepEqual(offers.map(offer=>fareDecisionLabel(offer,offers)),['Corporate fare · 15 Kg checked','Corporate fare · 25 Kg checked','Corporate fare · 25 Kg checked']);
+ const refunds=[base,{...base,id:'d',customerEstimateMinor:250,fD:{ADULT:{rT:1,bI:{iB:'15 Kg',cB:'7 Kg'}}}}];
+ assert.deepEqual(refunds.map(offer=>fareDecisionLabel(offer,refunds)),['Corporate fare · Non-refundable','Corporate fare · Refundable']);
+ const plain=[base,{...base,id:'e',customerEstimateMinor:400}];
+ assert.deepEqual(plain.map(offer=>fareDecisionLabel(offer,plain)),['Corporate fare','Corporate fare']);
+});

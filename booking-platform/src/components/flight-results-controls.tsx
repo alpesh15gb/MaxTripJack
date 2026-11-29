@@ -201,6 +201,22 @@ function FlightFacets(props: FlightFilterFieldsProps & {flights?: readonly Fligh
             const {icon,title,hours}=departureOptions[window];
             return <button key={window} type="button" aria-pressed={props.departureWindows.includes(window)} disabled={props.disabled} onClick={()=>props.onDeparture(toggleFilter(props.departureWindows,window))}><StitchSymbol name={icon} size={18}/><strong>{title}</strong><small>{hours}</small></button>;
           })}</div></section>
+      </>}
+      {props.group==='COMBO'&&<section><div className="stitch-facet-heading"><h4>Stops</h4></div><p className="flight-filter-note">Check stops for each flight in the complete itinerary.</p></section>}
+      <section><div className="stitch-facet-heading"><h4>Airlines</h4></div>
+        {props.airlines.slice(0,6).map(carrierOption)}
+        {props.airlines.length>6&&<details className="stitch-more-airlines" open={props.airlines.slice(6).some(name=>props.airlineFilters.includes(name))||undefined}>
+          <summary>More airlines ({props.airlines.length-6})</summary>
+          {props.airlines.slice(6).map(carrierOption)}
+        </details>}</section>
+      <section className="stitch-facet-budget"><h4>Price range</h4>
+        {Number.isFinite(min)&&max>min&&<><input aria-label="Maximum fare slider" type="range" min={min} max={max} step="1" value={props.budget?Math.max(min,Math.min(max,Number(props.budget)||max)):max} onChange={e=>props.onBudget(Number(e.target.value)===max?'':e.target.value)} disabled={props.disabled}/><div><small>{displayMoney(min*100)}</small><small>{displayMoney(max*100)}</small></div></>}
+        <label>Maximum total for all travellers (₹)<input type="number" min="0" step="1" inputMode="numeric" placeholder="No limit" value={props.budget} disabled={props.disabled} onChange={e=>props.onBudget(e.target.value)}/></label>
+      {caps.length>0&&<div className="stitch-budget-caps" role="group" aria-label="Quick maximum total">{caps.map(cap=><button key={cap} type="button" aria-pressed={props.budget===String(cap)} disabled={props.disabled} onClick={()=>props.onBudget(props.budget===String(cap)?'':String(cap))}>Up to {displayMoney(cap*100)}</button>)}</div>}
+      </section>
+      {(props.onArrival||(props.onMaxConnection&&connectingFlights>0)||connectionAirports.size>0||(props.onBagOnly&&bagFlights>0)||allianceCounts.size>0)&&<details className="flight-more-filters" open={Boolean(props.arrivalWindows?.length||props.maxConnection||props.connections.length||props.bagOnly||props.allianceFilters.length)||undefined}>
+        <summary>More filters<small>Arrival, layovers, baggage and alliances</small></summary>
+        {props.group!=='COMBO'&&<>
         {props.onArrival&&<section><div className="stitch-facet-heading"><h4>Arrival time</h4></div>
           <div className="stitch-time-grid" role="group" aria-label="Arrival time (choose any)">{flightDepartureWindows.map(window=>{
             const {icon,title,hours}=departureOptions[window];
@@ -213,10 +229,9 @@ function FlightFacets(props: FlightFilterFieldsProps & {flights?: readonly Fligh
           <div role="group" aria-label="Connection airports (choose any)">{[...connectionAirports].map(([code,label])=>
             <FlightFacetOption key={code} label={label} accessibleName={`Connect via ${label}`} checked={props.connections.includes(code)} disabled={props.disabled}
               onToggle={()=>props.onConnections(toggleFilter(props.connections,code))} onOnly={()=>props.onConnections([code])}/>)}</div></section>}
-      </>}
+        </>}
       {props.onBagOnly&&bagFlights>0&&<section><div className="stitch-facet-heading"><h4>Baggage</h4></div>
         <FlightFacetOption label="Checked bag included" accessibleName="Only flights with a checked bag included" checked={Boolean(props.bagOnly)} disabled={props.disabled} count={bagFlights} onToggle={()=>props.onBagOnly?.(!props.bagOnly)}/></section>}
-      {props.group==='COMBO'&&<section><div className="stitch-facet-heading"><h4>Stops</h4></div><p className="flight-filter-note">Check stops for each flight in the complete itinerary.</p></section>}
       {allianceCounts.size>0&&<section>
         <div className="stitch-facet-heading"><h4>Alliances</h4></div>
         <p className="flight-filter-note">Matches when the listed airlines on every segment belong to the same alliance.</p>
@@ -228,17 +243,7 @@ function FlightFacets(props: FlightFilterFieldsProps & {flights?: readonly Fligh
             onToggle={()=>props.onAlliances(toggleFilter(props.allianceFilters,alliance))} onOnly={()=>props.onAlliances([alliance])}/>;
         })}
       </section>}
-      <section><div className="stitch-facet-heading"><h4>Airlines</h4></div>
-        {props.airlines.slice(0,6).map(carrierOption)}
-        {props.airlines.length>6&&<details className="stitch-more-airlines" open={props.airlines.slice(6).some(name=>props.airlineFilters.includes(name))||undefined}>
-          <summary>More airlines ({props.airlines.length-6})</summary>
-          {props.airlines.slice(6).map(carrierOption)}
-        </details>}</section>
-      <section className="stitch-facet-budget"><h4>Price range</h4>
-        {Number.isFinite(min)&&max>min&&<><input aria-label="Maximum fare slider" type="range" min={min} max={max} step="1" value={props.budget?Math.max(min,Math.min(max,Number(props.budget)||max)):max} onChange={e=>props.onBudget(Number(e.target.value)===max?'':e.target.value)} disabled={props.disabled}/><div><small>{displayMoney(min*100)}</small><small>{displayMoney(max*100)}</small></div></>}
-        <label>Maximum total for all travellers (₹)<input type="number" min="0" step="1" inputMode="numeric" placeholder="No limit" value={props.budget} disabled={props.disabled} onChange={e=>props.onBudget(e.target.value)}/></label>
-      {caps.length>0&&<div className="stitch-budget-caps" role="group" aria-label="Quick maximum total">{caps.map(cap=><button key={cap} type="button" aria-pressed={props.budget===String(cap)} disabled={props.disabled} onClick={()=>props.onBudget(props.budget===String(cap)?'':String(cap))}>Up to {displayMoney(cap*100)}</button>)}</div>}
-      </section>
+      </details>}
     </div>;
 }
 

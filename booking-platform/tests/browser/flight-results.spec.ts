@@ -1,5 +1,5 @@
 import {travelDateLabel} from '../../src/lib/travel-date';
-import {chooseFlightFilter,test,expect,capture,departure,returning,flight,searchId,reviewedQuote,expectNoHorizontalOverflow} from './fixtures';
+import {chooseFlightFilter,toggleResultSearch,test,expect,capture,departure,returning,flight,searchId,reviewedQuote,expectNoHorizontalOverflow} from './fixtures';
 import type {Flight} from '../../src/lib/booking-presentation';
 import type {Locator,Page} from '@playwright/test';
 
@@ -254,6 +254,7 @@ test('the results search bar edits preferences, routes and dates without losing 
  const search = page.getByRole('form',{name:'Search availability'});
  await expect(list).toHaveCount(2);
  await expect(page.getByRole('heading',{name:'Flights from Mumbai to New Delhi',exact:true})).toBeVisible();
+ await toggleResultSearch(page);
  await expect(search.getByRole('button',{name:'One way',exact:true})).toHaveAttribute('aria-pressed','true');
  const backdrop = await page.locator('#booking-search').evaluate(node => {
   const painted = getComputedStyle(node,'::before');
@@ -294,6 +295,7 @@ test('the results search bar edits preferences, routes and dates without losing 
  await search.getByRole('button',{name:'Search flights',exact:true}).click();
  await expect(list).toHaveCount(2);
  expect(provider.requests('/api/travel/search').at(-1)?.body).toMatchObject({from:'DEL',to:'BOM',adults:1,cabin:'ECONOMY'});
+ await toggleResultSearch(page);
  await expect(search.getByRole('combobox',{name:'From airport',exact:true})).toHaveValue('DEL');
  await expect(search.getByRole('combobox',{name:'To airport',exact:true})).toHaveValue('BOM');
  await expectNoHorizontalOverflow(page);
@@ -311,6 +313,10 @@ test('320px round-trip search keeps the route, party and adjoining dates usable'
  }));
  await expect(page.locator('.flight-shopping-list .live-flight-card')).toHaveCount(1);
  const search = page.getByRole('form',{name:'Search availability'});
+ // Phones collapse the search to a one-line summary; tapping it opens the full form.
+ await expect(page.locator('#booking-search')).not.toHaveAttribute('open');
+ await expect(page.locator('#booking-search > summary')).toContainText('Edit');
+ await toggleResultSearch(page);
  const region = await search.boundingBox();
  expect(region).not.toBeNull();
  const targets = [

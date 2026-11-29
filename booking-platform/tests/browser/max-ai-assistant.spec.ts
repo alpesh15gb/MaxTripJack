@@ -249,6 +249,7 @@ test('320px checkout keeps payment reachable without an AI detour', async ({page
   await openFlightSearch(page);
   await page.locator('.fare-comparison-trigger').first().click();
   await page.getByRole('button', {name: 'Check fare & continue', exact: true}).click();
+  await page.getByRole('button', {name: 'Continue to travellers', exact: true}).click();
   const bar = page.locator('.mobile-booking-action');
   await expect(bar).toBeVisible();
   await expect(launcher(page)).toBeHidden();

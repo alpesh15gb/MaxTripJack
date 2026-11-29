@@ -38,11 +38,28 @@ export function fareDecisionName(fare: FlightFare) {
  return readableFareWords.test(identifier) ? identifier.toLowerCase().replace(/[_ ]+/g, ' ').replace(/\b\w/g, letter => letter.toUpperCase()) : 'Fare option';
 }
 
-/** Keep distinct offers with the same displayed name separately selectable. */
+const checkedBaggage = (fare: FlightFare) => {
+ const value = fare.fD.ADULT?.bI?.iB;
+ // Only a short allowance with a stated unit makes a useful name suffix.
+ const text = typeof value === 'string' ? value.trim() : '';
+ return text.length <= 16 && /\b(?:kg|kgs|pc|pcs|piece|pieces)\b/i.test(text) ? `${text} checked` : '';
+};
+const refundTerms = (fare: FlightFare) => {
+ const value = fare.fD.ADULT?.rT;
+ return value === 0 ? 'Non-refundable' : value === 1 ? 'Refundable' : value === 2 ? 'Partly refundable' : '';
+};
+
+/** Keep distinct offers with the same displayed name separately selectable.
+ * Same-named fares are told apart by what differs between them (checked bag,
+ * then refund terms); an identical name and price falls back to an option number. */
 export function fareDecisionLabel(fare: FlightFare, offers: readonly FlightFare[]) {
- const name = fareDecisionName(fare);
+ const base = fareDecisionName(fare);
+ const namesake = offers.filter(item => fareDecisionName(item) === base);
+ const distinguish = [checkedBaggage, refundTerms].find(read => namesake.length > 1 && new Set(namesake.map(read)).size > 1 && read(fare));
+ const name = distinguish ? `${base} · ${distinguish(fare)}` : base;
+ const labelOf = (item: FlightFare) => distinguish && distinguish(item) ? `${base} · ${distinguish(item)}` : base;
  const price = comparableFareEstimate(fare,'INR');
- const same = offers.filter(item => fareDecisionName(item) === name && comparableFareEstimate(item,'INR') === price);
+ const same = namesake.filter(item => labelOf(item) === name && comparableFareEstimate(item,'INR') === price);
  if (same.length < 2) return name;
  const position = same.findIndex(item => item.id === fare.id) + 1;
  return name === 'Fare option' ? `${name} ${position}` : `${name} · Option ${position}`;

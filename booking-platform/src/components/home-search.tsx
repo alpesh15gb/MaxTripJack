@@ -18,6 +18,14 @@ import {invalidateBackgroundSearch} from '@/lib/background-search';
 import useBackgroundSearch from './use-background-search';
 import FareDatePicker from './fare-date-picker';
 import TravellersPicker from './travellers-picker';
+import {completeHotelRooms,type DraftHotelRoom} from '@/lib/hotel-occupancy';
+
+/** One room of adults travels as the plain adults count; anything else carries its rooms. */
+function hotelRoomsParam(rooms:DraftHotelRoom[],allowIncomplete=false){
+  if(rooms.length===1&&rooms[0].childAge.length===0)return "";
+  if(allowIncomplete&&rooms.some(room=>room.childAge.some(age=>age==='')))return JSON.stringify(rooms.map(room=>({adults:room.adults,childAge:[]})));
+  return JSON.stringify(completeHotelRooms(rooms).map(({adults,childAge})=>({adults,childAge})));
+}
 import useFareCalendar from './use-fare-calendar';
 import "@/app/search-pickers.css";
 import { TravelFooter, TravelHeader, TravelIcon } from "@/components/travel-shell";
@@ -127,6 +135,7 @@ export default function HomeSearch({ children, offers, guides, startingProduct }
     HOTEL: initialDraft(),
   }));
   const { date, end, adults, children: childCount, infants, cabin } = drafts[product];
+  const [hotelRooms,setHotelRooms]=useState<DraftHotelRoom[]>([{adults:1,childAge:[]}]);
   const [roundTrip, setRoundTrip] = useState(false);
   const [notice, setNotice] = useState("");
   const [codes, setCodes] = useState({ from: "BOM", to: "DEL" });
@@ -154,7 +163,7 @@ export default function HomeSearch({ children, offers, guides, startingProduct }
   function currentSearchInput(data:FormData){
     data.set('cabin',cabin);data.set('nationality','106');
     if(product==='FLIGHT'&&roundTrip)data.set('returnDate',end);else data.delete('returnDate');
-    return bookingSearchInput(data,{product,adults,children:childCount,infants,hotelOccupancy:[{adults,childAge:[]}]});
+    return bookingSearchInput(data,{product,adults,children:childCount,infants,hotelOccupancy:hotelRooms});
   }
   const backgroundSearch=useBackgroundSearch({form,preloadOnMount:true,enabled:!assisted&&!navigating&&!destinationResolving,read:()=>{
     if(!form.current||!searchFormIsValid(form.current))return null;
@@ -222,6 +231,8 @@ export default function HomeSearch({ children, offers, guides, startingProduct }
       if (multiCity) params.set("journey", "multi");
       else if (roundTrip) params.set("returnDate", end);
     } else {
+      params.set("adults", String(hotelRooms[0].adults));
+      const rooms=hotelRoomsParam(hotelRooms,true);if(rooms)params.set("rooms",rooms);
       params.set("end", end); params.set("city", String(data.get("city") || ""));
       params.set("hotelIds", String(data.get("hotelIds") || ""));
       params.set("regionId",String(data.get("regionId")||"")); params.set("destinationCursor",String(data.get("destinationCursor")||""));
@@ -259,7 +270,12 @@ export default function HomeSearch({ children, offers, guides, startingProduct }
       city?.focus(); city?.select();
       return;
     }
-    const params = new URLSearchParams({ product, autoSearch: "1", date, adults: String(adults) });
+    let rooms="";
+    if (product === "HOTEL") {
+      try { rooms = hotelRoomsParam(hotelRooms); } catch { setNotice("Choose an age at check-in for each child in Guests."); return; }
+    }
+    const params = new URLSearchParams({ product, autoSearch: "1", date, adults: String(product === "HOTEL" ? hotelRooms[0].adults : adults) });
+    if (rooms) params.set("rooms", rooms);
     if (product === "FLIGHT") {
       params.set("from", from); params.set("to", to); params.set("cabin", cabin); params.set("children", String(childCount)); params.set("infants", String(infants));
       if (roundTrip) params.set("returnDate", end);
@@ -330,14 +346,14 @@ export default function HomeSearch({ children, offers, guides, startingProduct }
             }} />
             {(product === "HOTEL" || roundTrip) && <FareDatePicker compact key={product} openSignal={returnSignal} name="end" label={product === "FLIGHT" ? "Return" : "Check-out"} value={end} min={product === "HOTEL" ? shiftDate(date, 1) : date} rangeStart={date} helper={product === "HOTEL" && nights > 0 ? `${nights} night${nights === 1 ? "" : "s"}` : undefined} onChange={value => updateDraft({ end: value })} />}
             </div>
-            <TravellersPicker product={product} adults={adults} childCount={childCount} infants={infants} cabin={cabin} onChange={updateDraft} />
+            <TravellersPicker product={product} adults={adults} childCount={childCount} infants={infants} cabin={cabin} onChange={updateDraft} rooms={hotelRooms} onRoomsChange={next => { setHotelRooms(next); updateDraft({ adults: next[0].adults }); if (/age at check-in/.test(notice)) setNotice(""); }} />
             <button className="home-search-submit" aria-label={product === "FLIGHT" ? "Search flights" : "Search stays"} disabled={navigating||(product==="HOTEL"&&destinationResolving)} type="submit"><StitchSymbol name="search" size={19}/><span>{navigating ? "Opening…" : destinationResolving ? "Finding stays…" : "Search"}</span></button>
           </div>
           {navigating&&<p role="status" className="home-navigation-status">Opening your search… Live availability will load on the next screen.</p>}
           {notice && <p id="home-search-error" className="home-search-error" role="alert">{notice}</p>}
         </form>}
         <div className="destina-search-footer">
-          {!assisted && <button type="button" className="home-advanced-link" onClick={() => advancedSearch()}>{product === "FLIGHT" ? "More search options" : "More rooms, children or another nationality"}</button>}
+          {!assisted && <button type="button" className="home-advanced-link" onClick={() => advancedSearch()}>{product === "FLIGHT" ? "More search options" : "Another nationality or more options"}</button>}
           <p><Link href="/account">Sign in or register</Link> to manage your bookings</p>
         </div>
       </section>

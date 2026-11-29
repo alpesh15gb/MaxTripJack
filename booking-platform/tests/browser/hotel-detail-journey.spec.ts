@@ -332,13 +332,11 @@ test('room preferences narrow exact rate plans and can be cleared before continu
  provider.overrides['POST /api/travel/hotel-detail']={body:{property,options:[options[0],options[1],{...options[1],optionId:'exact-breakfast-free',cancellation:free,pricing:{totalPrice:9800,currency:'INR'}}]}};
  await page.goto(searchUrl());await title(page).click();
  await expect(page.locator('[data-room-option-id]')).toHaveCount(3);
- const comparison=page.getByRole('combobox',{name:'Compare rates for Twin room',exact:true});
  const staySummary=page.getByRole('complementary',{name:'Stay price summary',exact:true});
- await comparison.selectOption('exact-breakfast');
- await expect(staySummary).toContainText('Compared full stay total');
- await expect(staySummary).toContainText('₹9,200');
- await expect(page.locator('.stay-room-compare').getByRole('status')).toContainText('₹1,200 more');
- await expect(page.locator('[data-room-option-id="exact-breakfast"]')).toContainText('Rate being compared');
+ // Rates are compared side by side: each card states its difference from the room's lowest rate.
+ await expect(page.getByRole('combobox',{name:/^Compare rates for/})).toHaveCount(0);
+ await expect(page.locator('[data-room-option-id="exact-breakfast"]')).toContainText('₹9,200');
+ await expect(page.locator('[data-room-option-id="exact-breakfast"]')).toContainText('+₹1,200 vs this room’s lowest rate');
  expect(provider.requests('/api/travel/review')).toHaveLength(0);
  await page.getByRole('checkbox',{name:'Breakfast included',exact:true}).check();
  await expect(page.locator('[data-room-option-id]')).toHaveCount(2);

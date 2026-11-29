@@ -52,7 +52,7 @@ test('verified existing session has an explicit safe return action instead of an
  await expect(page).toHaveURL(new RegExp('/account\\?'));
  await expect(context).toContainText('Selections stay in the original tab for a short time');
  await expect(link).toHaveClass('primary');
- await expect(page.locator('.account-links').getByRole('link',{name:'My trips',exact:true})).toHaveClass('secondary');
+ await expect(page.locator('.account-quick-links').getByRole('link',{name:'My trips',exact:true})).toHaveClass('secondary');
  await expect(page.getByRole('button',{name:'Set up authenticator',exact:true})).toHaveClass('secondary');
  expect(provider.requests('/api/travel/review')).toHaveLength(0);
  expect(provider.requests('/api/travel/search')).toHaveLength(0);
@@ -96,8 +96,8 @@ test('ordinary and malicious account returns do not invent a booking handoff',as
   await page.goto(url);
   await expect(page.getByRole('heading',{level:1,name:'Your account'})).toBeVisible();
   await expect(page.getByRole('region',{name:'Continue your booking journey'})).toHaveCount(0);
-  await expect(page.locator('.account-links').getByRole('link',{name:'My trips',exact:true})).toHaveAttribute('href','/my-trips');
-  await expect(page.locator('.account-links').getByRole('link',{name:'My trips',exact:true})).toHaveClass('primary');
+  await expect(page.locator('.account-quick-links').getByRole('link',{name:'My trips',exact:true})).toHaveAttribute('href','/my-trips');
+  await expect(page.locator('.account-quick-links').getByRole('link',{name:'My trips',exact:true})).toHaveClass('primary');
  }
  expect(provider.calls.filter(call=>call.method!=='GET')).toHaveLength(0);
 });

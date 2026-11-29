@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import {continueToTravellerDetails, test, expect, departure, returning, openFlightSearch, reviewedQuote, searchId, hotelOption, expectNoHorizontalOverflow, capture } from './fixtures';
+import {continueToTravellerDetails, toggleResultSearch, test, expect, departure, returning, openFlightSearch, reviewedQuote, searchId, hotelOption, expectNoHorizontalOverflow, capture } from './fixtures';
 
 function birthForAge(age:number){const date=new Date(`${departure}T00:00:00Z`);date.setUTCFullYear(date.getUTCFullYear()-age);return date.toISOString().slice(0,10);}
 function after(date:string,days:number){return new Date(Date.parse(`${date}T00:00:00Z`)+days*86400000).toISOString().slice(0,10);}
@@ -56,6 +56,7 @@ test('passport validation uses final travel in saved quote, not an edited unsubm
  await openFlightSearch(page);
  await expect(page.locator('.flight-shopping-list .live-flight-card')).toHaveCount(1);
  const search=page.getByRole('form',{name:'Search availability'});
+ await toggleResultSearch(page);
  await search.getByRole('button',{name:'Round trip',exact:true}).click();
  await search.locator('[name="date"]').fill(after(returning,90).split('-').reverse().join('/'));
  await search.locator('[name="returnDate"]').fill(after(returning,100).split('-').reverse().join('/'));

@@ -69,3 +69,12 @@ test('storage unavailable does not prevent navigation or browsing',()=>{
  Object.defineProperty(globalThis,'sessionStorage',{configurable:true,get(){throw Error('Blocked');}});
  try{assert.deepEqual(readHotelBrowse(id),{});assert.doesNotThrow(()=>writeHotelBrowse(id,{scrollY:12}));}finally{if(previous)Object.defineProperty(globalThis,'sessionStorage',previous);else Reflect.deleteProperty(globalThis,'sessionStorage');}
 });
+test('destination-search links stay compact: the region and saved search replace the property list',()=>{
+ const ids=Array.from({length:40},(_,i)=>String(100000+i)).join(',');
+ const b=browser('?'+new URLSearchParams({product:'HOTEL',city:'Goa',date:'2099-01-01',end:'2099-01-03',hotelIds:ids,regionId:'123',destinationCursor:'20:0'}));
+ try{
+  const url=hotelJourneyUrl(id,'100001');const params=new URL(url,'https://example.test').searchParams;
+  assert.equal(params.has('hotelIds'),false);assert.equal(params.get('regionId'),'123');assert.equal(params.get('stay'),'100001');assert.equal(params.get('browseSearch'),id);
+  assert.ok(url.length<200);
+ }finally{b.cleanup();}
+});

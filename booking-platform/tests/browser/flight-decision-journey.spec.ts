@@ -21,7 +21,7 @@ for(const width of [null,320])test(`aligned fare decisions expose duplicate labe
  await card.locator('.flight-segment-details>summary').click();await expect(card.locator('.flight-segment-details')).toContainText('Supplied Mumbai Airport');
  await card.locator('.fare-comparison-trigger').click();
  const offers=card.locator('.fare-option');await expect(offers).toHaveCount(3);
- await expect(offers.nth(0).getByRole('heading')).toHaveText('Corporate fare');await expect(offers.nth(1).getByRole('heading')).toHaveText('Corporate fare');
+ await expect(offers.nth(0).getByRole('heading')).toHaveText(/^Corporate fare/);await expect(offers.nth(1).getByRole('heading')).toHaveText(/^Corporate fare/);
  await expect(card.locator('.fare-shared-terms')).toContainText('meals and seat options at review');
  for(const offer of await offers.all()){
   const rows=offer.locator('.fare-decision-dimensions>div');await expect(rows).toHaveCount(4);
@@ -159,7 +159,7 @@ test('phone flight review opens traveller entry in one step, with a single booki
   expect(provider.requests('/api/payments/create')).toHaveLength(0);
 });
 
-test('pinned flight drawer action reviews the fare selected in its selector', async ({page,provider},info)=>{
+test('each drawer fare card is the one action that reviews that fare', async ({page,provider},info)=>{
   const journey=flight(),standard=journey.totalPriceList[0];
   journey.totalPriceList.push({...standard,id:'drawer-flexible',fareIdentifier:'FLEXIBLE',customerEstimateMinor:720050});
   provider.search={searchId,results:{searchResult:{tripInfos:{ONWARD:[journey]}}}};
@@ -168,14 +168,16 @@ test('pinned flight drawer action reviews the fare selected in its selector', as
   await page.locator('.fare-comparison-trigger').first().click();
   const drawer=page.getByRole('dialog',{name:'Flight details and fare options'});
   const timeline=drawer.getByRole('list',{name:'Flight timeline'});
-  const fare=drawer.getByRole('combobox',{name:'Fare to continue with'});
-  const action=drawer.getByRole('button',{name:'Select & continue',exact:true});
+  const flexible=drawer.locator('.fare-option').filter({has:page.getByRole('heading',{name:'Flexible fare',exact:true})});
+  const action=flexible.getByRole('button',{name:'Check fare & continue',exact:true});
 
   await expect(timeline).toContainText('BOM');
   await expect(timeline).toContainText('DEL');
-  await fare.selectOption('drawer-flexible');
+  await expect(drawer.getByRole('combobox')).toHaveCount(0);
+  await expect(drawer.locator('.drawer-fare-footer')).toHaveCount(0);
+  await expect(flexible).toContainText('₹7,200.50');
+  await action.scrollIntoViewIfNeeded();
   await expect(action).toBeInViewport();
-  await expect(drawer.locator('.drawer-fare-footer')).toContainText('₹7,200.50');
   await page.screenshot({path:info.outputPath('flight-drawer-viewport.png'),animations:'disabled'});
   expect(provider.requests('/api/travel/review')).toHaveLength(0);
   await action.click();
@@ -208,16 +210,16 @@ test('search seats left follow the displayed fare, switch with drawer fare, and 
   await card.locator('.fare-comparison-trigger').click();
   const drawer=card.getByRole('dialog',{name:'Flight details and fare options'});
   const drawerCount=drawer.locator('.flight-seat-availability');
-  await expect(drawerCount).toHaveText('4 seats left on the adult fare · at search');
-  await drawer.getByRole('combobox',{name:'Fare to continue with'}).selectOption('seat-count-flex');
-  await expect(drawerCount).toHaveText('1 seat left on the adult fare · at search');
+  const flexible=drawer.locator('.fare-option').filter({has:page.getByRole('heading',{name:'Flexible fare',exact:true})});
+  await expect(drawer.locator('.fare-option').first().locator('.flight-seat-availability')).toHaveText('4 seats left on the adult fare · at search');
+  await expect(flexible.locator('.flight-seat-availability')).toHaveText('1 seat left on the adult fare · at search');
   await expectNoHorizontalOverflow(page);
   await page.screenshot({path:info.outputPath('flight-seat-availability.png'),animations:'disabled'});
   await page.clock.fastForward(45_001);
   await expect(drawerCount).toHaveCount(0);
   await expect(headline).toHaveCount(0);
   expect(provider.requests('/api/travel/review')).toHaveLength(0);
-  await drawer.getByRole('button',{name:'Select & continue',exact:true}).click();
+  await flexible.getByRole('button',{name:'Check fare & continue',exact:true}).click();
   const review=page.getByRole('form',{name:'Review and travellers'});
   await expect(review).toBeVisible();
   await expect(review.locator('.flight-seat-availability')).toHaveCount(0);

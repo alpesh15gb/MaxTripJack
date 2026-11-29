@@ -192,7 +192,12 @@ export async function hotelSearchNavigationLink(page: Page) {
 }
 
 export async function toggleResultSearch(page: Page) {
-  if (await page.locator('#booking-search.has-inline-flight-search').isVisible()) return;
+  const inline = page.locator('#booking-search.has-inline-flight-search');
+  if (await inline.isVisible()) {
+    // Phones show the collapsed one-line summary; open it to edit.
+    if (!(await inline.evaluate(node => (node as HTMLDetailsElement).open))) await inline.locator(':scope > summary').click();
+    return;
+  }
   const summary = page.locator('#booking-search > summary');
   const edit = page.getByRole('button', {name: 'Edit search', exact: true});
   await expect(summary.locator('.booking-criteria-field').first()).toBeAttached();

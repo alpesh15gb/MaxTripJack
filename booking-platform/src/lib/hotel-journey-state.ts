@@ -59,6 +59,8 @@ export function hotelJourneyUrl(searchId:string,hotelId?:string,gallery=false,re
  for(const key of ['autoSearch','resumeSelection','resumeReview','selectionKey','browseSearch','stay','gallery','stayStep'])input.delete(key);
  input.set('product','HOTEL');
  const publicCriteria=bookingSearchPrefill(Object.fromEntries(input));
+ // A destination search is rebuilt from its saved snapshot (or its region on expiry), so its links stay short.
+ if(publicCriteria.regionId)delete publicCriteria.hotelIds;
  const step={product:'HOTEL',browseSearch:searchId,...(hotelId?{stay:hotelId}:{}),...(gallery&&hotelId?{gallery:'1'}:{}),...(review&&hotelId?{stayStep:'review'}:{})};
  const params=new URLSearchParams({...(!publicCriteria.searchInvalid?publicCriteria:{}),...step});
  const url='/book?'+params.toString();

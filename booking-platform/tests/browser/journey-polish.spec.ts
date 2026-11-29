@@ -68,8 +68,8 @@ for(const width of [null,320])test.describe(width?'Polish320':'Polish project vi
   await page.goto(flightQuery());await page.locator('.fare-comparison-trigger').press('Enter');
   const offers=page.locator('.flight-shopping-list .fare-option');await expect(offers).toHaveCount(2);
   const firstAction=offers.first().getByRole('button',{name:'Check fare & continue',exact:true}),secondAction=offers.nth(1).getByRole('button',{name:'Check fare & continue',exact:true});
-  const pinnedAction=page.getByRole('button',{name:'Select & continue',exact:true});
-  await shot(page,info,'compact-fare-comparison',[pinnedAction]);await expect(pinnedAction).toBeInViewport({ratio:.95});
+  await expect(page.getByRole('button',{name:'Select & continue',exact:true})).toHaveCount(0);
+  await firstAction.evaluate(node=>node.scrollIntoView({block:'center',behavior:'instant'}));await shot(page,info,'compact-fare-comparison',[firstAction]);
   await firstAction.scrollIntoViewIfNeeded();await expect(firstAction).toBeInViewport({ratio:.95});
   const track=page.locator('.flight-shopping-list .fare-decision-grid'),overflow=await track.evaluate(node=>node.scrollWidth>node.clientWidth+1);
   if(overflow){await page.getByRole('button',{name:'Next fare options',exact:true}).click();await expect.poll(()=>track.evaluate(node=>node.scrollLeft)).toBeGreaterThan(0);}

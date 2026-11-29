@@ -178,22 +178,13 @@ export default function HotelDetailView({name,property,metadataStatus='ready',co
      const total=optionTotal(option);
      return total===null?[]:[{option,index,total}];
     });
-    const groupComparison=pricedPlans.find(({option})=>option.optionId===comparisonId);
-    const priceIncrease=groupComparison?groupComparison.total-pricedPlans[0].total:0;
+    // Each rate shows its difference from this room's lowest rate, side by side; no separate comparison control.
+    const lowestInGroup=pricedPlans.length?Math.min(...pricedPlans.map(plan=>plan.total)):null;
     return <section className="stay-room-group" key={group.key} data-room-group={groupIndex} aria-label={`Room combination ${groupIndex+1}: ${group.label}`}>
      <header className="stay-room-group-heading">
       <div className="stay-room-group-title"><TravelIcon name="bed" size={23}/><div><h3 id={groupId}>{group.label}</h3>{guestLabel&&<p><TravelIcon name="user" size={15}/>{guestLabel}</p>}</div></div>
       <span>{group.options.length} rate plan{group.options.length===1?'':'s'}</span>
      </header>
-     {pricedPlans.length>1&&<div className="stay-room-compare">
-      <label><span>Compare rate plans</span>
-       <select aria-label={`Compare rates for ${group.label}`} value={groupComparison?.option.optionId??''} disabled={busy} onChange={event=>setComparisonId(event.target.value)}>
-        <option value="">Choose a rate to compare</option>
-        {pricedPlans.map(({option,index,total})=><option key={option.optionId} value={option.optionId}>{`Rate ${index+1}: ${roomMealLabel(option)} · ${hotelCancellationLabel(option.cancellation,now??NaN)} · ${money(total)}`}</option>)}
-       </select>
-      </label>
-      {groupComparison&&<p role="status"><strong>{money(groupComparison.total)} for the full stay</strong>{priceIncrease>0&&<span>{money(priceIncrease)} more than the lowest rate for this room choice</span>}</p>}
-     </div>}
      <div className="stay-room-rates">{group.options.map((option,index)=>{
       const total=optionTotal(option),selected=selectedOptionId===option.optionId,checking=busy&&checkingOptionId===option.optionId;
       const comparing=comparedRate?.option.optionId===option.optionId;
@@ -216,7 +207,7 @@ export default function HotelDetailView({name,property,metadataStatus='ready',co
         {Boolean(inclusions?.length)&&<ul className="stay-rate-inclusions">{inclusions?.map((item,i)=><li key={`${item}-${i}`}>{item}</li>)}</ul>}
        </div>
        <div className="room-option-action stay-room-rate-action">
-        <div className="stay-rate-total"><small>Estimated full stay total</small><strong id={`${planId}-price`}>{total===null?'Price unavailable':money(total)}</strong><p>{stayLabel}</p></div>
+        <div className="stay-rate-total"><small>Estimated full stay total</small><strong id={`${planId}-price`}>{total===null?'Price unavailable':money(total)}</strong><p>{stayLabel}</p>{pricedPlans.length>1&&total!==null&&lowestInGroup!==null&&<small className={`stay-rate-delta${total===lowestInGroup?' is-lowest':''}`}>{total===lowestInGroup?'Lowest rate for this room':`+${money(total-lowestInGroup)} vs this room’s lowest rate`}</small>}</div>
         {total!==null&&nights&&nights>1&&<small className="stay-rate-nightly">{money(Math.round(total/nights))} {nightlyScope}</small>}
         <button type="button" className="primary" aria-describedby={`${groupId} ${planId} ${planId}-terms ${planId}-price`} disabled={busy||total===null} onClick={()=>{setComparisonId(option.optionId);onReview(option.optionId);}}>{checking?'Checking your room…':'Continue with room'}</button>
         {checking&&<p ref={pendingRateStatus} role="status">Checking your selected room rate. Nothing is reserved yet.</p>}

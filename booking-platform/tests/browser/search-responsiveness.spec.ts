@@ -123,8 +123,6 @@ test('large flight response mounts fare details only when opened and retains all
  await page.keyboard.press('Tab');
  await expect(dialog.getByRole('button',{name:'Back to flights',exact:true})).toBeFocused();
  await page.keyboard.press('Tab');
- await expect(dialog.getByRole('combobox',{name:'Jump to fare'})).toBeFocused();
- await page.keyboard.press('Tab');
  await expect(first.getByRole('button',{name:'Next fare options',exact:true})).toBeFocused();
  await page.keyboard.press('Tab');
  await expect(first.getByRole('button',{name:'Check fare & continue',exact:true}).first()).toBeFocused();

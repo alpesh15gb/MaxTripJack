@@ -101,3 +101,65 @@ html body .booking-workflow .booking-expiry.is-expired :is(strong,p) { color: #7
 @media (max-width: 700px) {
   .stay-detail .stay-section-nav, .stay-detail nav[aria-label="Property sections"] { scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); padding-right: 28px; }
 }
+
+/* Mobile hotel sort keeps a 44px touch target, level with the Filters button. */
+@media (max-width: 600px) {
+  body.stitch-theme #booking-results .hotel-reference-results .hotel-sort-filter select { min-height: 44px; }
+}
+
+/* Hotel guests: rooms, adults and children with ages in the first guest control. */
+.travellers-panel { max-height: min(78vh, 640px); overflow-y: auto; }
+.travellers-room { margin: 0; padding: 0; border: 0; min-width: 0; }
+.travellers-room > legend { padding: 10px 0 0; font-size: 13px; font-weight: 750; color: #17243f; }
+.travellers-child-ages { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; padding: 10px 0 12px; border-bottom: 1px solid var(--brand-line, #dce2eb); }
+.travellers-child-ages label { display: grid; gap: 4px; min-width: 0; font-size: 12px; font-weight: 650; color: #33415c; }
+.travellers-child-ages select { min-height: 44px; width: 100%; min-width: 0; padding: 6px 8px; border: 1px solid var(--brand-line, #c9d2df); border-radius: 9px; background: #fff; font-size: 16px; color: #17243f; }
+.travellers-child-ages select[aria-invalid="true"] { border-color: #b42318; }
+.travellers-error { margin: 8px 0 0; color: #b42318; font-size: 13px; font-weight: 650; }
+
+/* Flight filters: common facets first, the rest grouped under More filters. */
+.flight-more-filters { border-top: 1px solid var(--brand-line, #dce2eb); margin-top: 6px; padding-top: 4px; }
+.flight-more-filters > summary { display: flex; flex-direction: column; gap: 2px; min-height: 44px; justify-content: center; cursor: pointer; font-weight: 750; color: #17243f; list-style-position: inside; }
+.flight-more-filters > summary small { font-weight: 500; font-size: 12px; color: #4a5875; }
+.flight-more-filters[open] > summary { margin-bottom: 4px; }
+
+/* Nearby dates: the searched date is named on the disclosure and ringed in the strip. */
+.flight-nearby-comparison > summary .flight-nearby-current { font-weight: 700; color: #0b3d91; }
+.flight-date-timeline .flight-date-day[aria-current="date"] { outline: 2px solid #0b3d91; outline-offset: 2px; }
+
+/* Phones: once flight results load, the search collapses to route, dates and travellers. */
+@media (max-width: 600px) {
+  body.stitch-theme .destina-flight-results #booking-search.has-inline-flight-search.is-compact-inline > summary {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; min-height: 52px; padding: 8px 12px; cursor: pointer;
+    list-style: none; background: #fff; border: 1px solid var(--brand-line, #dce2eb); border-radius: 12px;
+  }
+  body.stitch-theme .destina-flight-results #booking-search.is-compact-inline > summary::-webkit-details-marker { display: none; }
+  body.stitch-theme .destina-flight-results #booking-search.is-compact-inline:not([open]) { padding: 0; background: transparent; box-shadow: none; }
+  body.stitch-theme .destina-flight-results #booking-search.is-compact-inline:not([open])::before { display: none; }
+  #booking-search.is-compact-inline .booking-criteria-edit { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 4px 12px; border-radius: 999px; background: #0b3d91; color: #fff; font-size: 13px; font-weight: 700; }
+  #booking-search.is-compact-inline[open] .booking-criteria-edit { background: #e8eefb; color: #0b3d91; }
+}
+
+/* One progress pattern: every step on wider screens; on phones, flights and stays both show the current step with its count. */
+.journey-step-count { display: none; font-weight: 600; opacity: .85; }
+.booking-checkout-progress li.is-complete span { background: #ffffff40; }
+@media (max-width: 600px) {
+  :is(.booking-progress, .booking-checkout-progress) li:not([aria-current]) { display: none; }
+  .journey-step-count { display: inline; }
+}
+
+/* Multi-city: one summary of incomplete flights plus an inline message on each. */
+.multi-city-error-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 10px 0; padding: 10px 12px; border: 1px solid #f1b8b2; border-radius: 10px; background: #fff4f2; color: #7a1f16; font-size: 14px; }
+.multi-city-error-summary .link-button { background: none; border: 0; padding: 0; min-height: 32px; color: #0b3d91; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.multi-city-legs fieldset[aria-invalid="true"] { border-color: #b42318; }
+.multi-city-leg-error { margin: 0 0 6px; color: #b42318; font-size: 13px; font-weight: 650; }
+
+/* Room plans: the difference from the room's lowest rate sits beside each price. */
+.stay-rate-total .stay-rate-delta { display: block; margin-top: 4px; font-size: 12px; font-weight: 650; color: #5b4300; }
+.stay-rate-total .stay-rate-delta.is-lowest { color: #0f6b3b; }
+
+/* The collapsed phone search stays visible as its summary bar. */
+@media (max-width: 600px) {
+  body.stitch-theme .results-only #booking-search.has-inline-flight-search.is-compact-inline:not([open]) { display: block; }
+  body.stitch-theme #booking-results .hotel-reference-results .hotel-sort-filter label select { min-height: 44px; }
+}
