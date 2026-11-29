@@ -57,3 +57,47 @@ html body .booking-workflow .booking-expiry.is-expired :is(strong,p) { color: #7
 .checkout-pan-notice { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 10px; padding: 10px 12px; border: 1px solid #f0c98a; border-radius: 10px; background: #fff7eb; color: #5c3300; font-size: 13px; line-height: 1.45; }
 .checkout-pan-notice > svg { flex: none; margin-top: 2px; color: #a94924; }
 .checkout-pan-notice strong { display: block; color: #5c3300; }
+
+/* Hotel review: what is paid now versus at the property. */
+.booking-summary-lines .checkout-pay-split { font-weight: 600; }
+.booking-summary-lines .checkout-pay-now dd { color: #102a6b; }
+.booking-summary-lines .checkout-pay-property dd { color: #8a4b00; font-weight: 600; text-align: right; }
+.stay-rate-preview .stay-preview-compare { width: 100%; margin-top: 8px; }
+
+/* Checkout: the terms the payer accepts sit beside the sticky pay action on phones.
+   The full statement (#checkout-consent) stays the button's accessible description. */
+.booking-workflow .checkout-submit-action .checkout-sticky-terms { display: none; }
+@media (max-width: 700px) {
+  .booking-workflow .checkout-submit-action.mobile-booking-action { flex-wrap: wrap; }
+  .booking-workflow .checkout-submit-action.mobile-booking-action .checkout-sticky-terms { display: block; grid-column: 1 / -1; flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.35; color: #33415c; text-align: center; }
+  .booking-workflow .checkout-submit-action.mobile-booking-action .checkout-sticky-terms a { color: inherit; text-decoration: underline; }
+  body .booking-workflow.journey-flow:has(.checkout-sticky-terms) { padding-bottom: calc(130px + env(safe-area-inset-bottom)); }
+}
+
+/* Test build: one compact, persistent environment note at the start of search. */
+.home-search-card .home-test-badge { display: flex; align-items: center; justify-content: center; gap: 6px; width: fit-content; max-width: 100%; margin: 10px auto 0; padding: 3px 10px; border: 1px solid #f0c97a; border-radius: 999px; background: #fff8e8; color: #7a4a00; font-size: 12px; font-weight: 600; line-height: 1.35; text-align: center; }
+.home-search-card .home-test-badge > span { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #e08a00; }
+
+/* Flight results: say what Best weighs, and keep the phone sort tiles compact. */
+.flight-result-shortcuts .flight-sort-card-note { display: block; font-size: 11px; font-weight: 600; line-height: 1.2; opacity: .8; }
+@media (max-width: 620px) {
+  body.stitch-theme .destina-flight-results #booking-results .flight-shopping-sort-row .flight-sort-card { min-height: 52px; padding: 6px 8px; gap: 2px; }
+  body.stitch-theme .destina-flight-results #booking-results .flight-sort-card .flight-sort-card-note { display: none; }
+}
+
+/* Traveller sheet: never scroll sideways, whatever the label length. */
+.travellers-panel { overflow-x: hidden; }
+.travellers-panel :is(.travellers-row, .travellers-cabins, .travellers-cabins label, p) { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+
+/* Mobile hotel results: room for the sticky bar, assistant clear of cards, clean chip row. */
+@media (max-width: 700px) {
+  .hotel-reference-results .hotel-shopping-results { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .hotel-reference-results .stay-quick-amenities { overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
+  .hotel-reference-results .stay-quick-amenities::-webkit-scrollbar { display: none; }
+  .hotel-reference-results .stay-quick-amenities > button { flex: none; }
+}
+
+/* Property navigation: off-screen sections stay discoverable on phones. */
+@media (max-width: 700px) {
+  .stay-detail .stay-section-nav, .stay-detail nav[aria-label="Property sections"] { scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); padding-right: 28px; }
+}

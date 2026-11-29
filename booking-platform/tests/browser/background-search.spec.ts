@@ -50,7 +50,7 @@ test('homepage starts its default flight before interaction and leaves an empty 
  await form.getByLabel('From airport', { exact: true }).focus();
  await page.clock.fastForward(3000);
  expect(observed.warm).toHaveLength(0); expect(observed.search).toHaveLength(0);
- await page.getByRole('region', { name: 'Plan your trip' }).getByRole('button', { name: 'Stays', exact: true }).click();
+ await page.getByRole('region', { name: 'Plan your trip' }).getByRole('button', { name: 'Hotels', exact: true }).click();
  await form.getByLabel('Destination', { exact: true }).focus();
  await page.clock.fastForward(3000);
  expect(observed.preload).toHaveLength(1);
@@ -259,7 +259,7 @@ test('homepage hotel warmup carries the selected property batch into Search acro
  try {
   await page.goto('/?product=FLIGHT');
   await expect.poll(()=>observed.preload.length).toBe(1);
-  await page.getByRole('region', { name: 'Plan your trip' }).getByRole('button', { name: 'Stays', exact: true }).click();
+  await page.getByRole('region', { name: 'Plan your trip' }).getByRole('button', { name: 'Hotels', exact: true }).click();
   const form = page.locator('.home-search-form');
   await pickHomeDate(form, 'Check-in', departure);
   await pickHomeDate(form, 'Check-out', returning);

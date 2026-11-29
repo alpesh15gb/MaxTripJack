@@ -123,7 +123,7 @@ for(const refundable of [true,false])test(`rolling current hotel ${refundable?'f
 test('reordered reviewed outbound/return journeys do not invent changed baggage or refund terms',async({page,provider},testInfo)=>{
  const out=fare('ONWARD',1,'15 Kg'),back=fare('RETURN',0,'20 Kg');provider.search=flightResults(true);provider.quote=flightQuote([out,back]);
  await openFlightSearch(page,{roundTrip:true});await selectFare(page,'Choose this outbound fare');await selectFare(page,'Choose this return fare');
- await page.getByRole('button',{name:/Review selected journey \(2\/2\)/}).click();await expect(form(page)).toBeVisible();await fillTraveller(page);
+ await page.getByRole('button',{name:/Review both flights/}).click();await expect(form(page)).toBeVisible();await fillTraveller(page);
  provider.quote=flightQuote([back,out],renewedId);await refresh(page);
  await expect(disclosure(page).getByRole('status')).toContainText('Total unchanged. No differences detected in the comparable details.');
  await expect(disclosure(page).locator(':scope > dl')).toHaveCount(0);await expect(disclosure(page)).not.toContainText('Previously:');

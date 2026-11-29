@@ -39,7 +39,7 @@ export default function HotelDestination({ initialQuery = "", initialHotelIds = 
         if (!response.ok) throw Error();
         const cities = uniqueDestinations<Destination>(data.destinations);
         setDestinations(cities);
-        setMessage(cities.length ? "" : "No matching destinations. Try a nearby city or check the spelling.");
+        setMessage(cities.length ? "" : `No matching destinations for “${query.trim()}”. Try a nearby city or check the spelling.`);
       } catch {
         if (!controller.signal.aborted) setMessage("Destinations could not be loaded. Edit the city name to try again.");
       }

@@ -33,3 +33,8 @@ body:has(.booking-lookup-verification[open]) { overflow: hidden; }
 .booking-lookup-verification .checkout-verification-heading h3 { margin-bottom: 5px; font-size: 18px; }
 .booking-lookup-verification .checkout-verification-form { margin-block: 16px; }
 .booking-lookup-verification .checkout-verification-note { color: #525863; font-size: 13px; line-height: 1.5; }
+
+/* Find My Trip: the three ways in, stated once. */
+.booking-lookup-ways { margin: 0 0 14px; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 14px; line-height: 1.45; color: #33415c; }
+.booking-lookup-ways strong { color: #17243f; }
+.booking-lookup-reference-hint { display: block; margin: 4px 0 10px; font-size: 12.5px; color: #4a5875; }

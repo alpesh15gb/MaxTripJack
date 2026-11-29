@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import {unresolvedDestinationNotice} from '@/lib/destination-field';
 import Image from "next/image";
 import Form from "next/form";
 import { HomePackages } from "./home-packages";
@@ -16,7 +17,7 @@ import {bookingSearchInput,searchFormIsValid} from '@/lib/booking-search-input';
 import {invalidateBackgroundSearch} from '@/lib/background-search';
 import useBackgroundSearch from './use-background-search';
 import FareDatePicker from './fare-date-picker';
-import TravellersPicker, {cabinChoices} from './travellers-picker';
+import TravellersPicker from './travellers-picker';
 import useFareCalendar from './use-fare-calendar';
 import "@/app/search-pickers.css";
 import { TravelFooter, TravelHeader, TravelIcon } from "@/components/travel-shell";
@@ -231,7 +232,7 @@ export default function HomeSearch({ children, offers, guides, startingProduct }
   function clearCorrectableNotice(event: React.FormEvent<HTMLFormElement>) {
     const field = event.target;
     if (!(field instanceof HTMLInputElement)) return;
-    if (field.name === "city" && notice === "Choose a destination from the available suggestions before searching.") setNotice("");
+    if (field.name === "city" && /destination/.test(notice)) setNotice("");
     if (field.dataset.airportQuery && [
       "Choose different departure and arrival airports.",
       "Select a departure and arrival airport, or enter their three-letter airport codes.",
@@ -253,8 +254,9 @@ export default function HomeSearch({ children, offers, guides, startingProduct }
     if (product === "FLIGHT" && infants > adults) { setNotice("Each infant must travel with an adult."); return; }
     const hotelIds = String(data.get("hotelIds") || "");
     if (product === "HOTEL" && !hotelIds && !(data.get("regionId") && data.get("destinationCursor"))) {
-      setNotice("Choose a destination from the available suggestions before searching.");
-      event.currentTarget.querySelector<HTMLInputElement>('input[name="city"]')?.focus();
+      const city = event.currentTarget.querySelector<HTMLInputElement>('input[name="city"]');
+      setNotice(unresolvedDestinationNotice(city));
+      city?.focus(); city?.select();
       return;
     }
     const params = new URLSearchParams({ product, autoSearch: "1", date, adults: String(adults) });
@@ -288,7 +290,7 @@ export default function HomeSearch({ children, offers, guides, startingProduct }
   </div>;
   return <div className="trip-home stitch-home travel-atlas-home destina-home">
     <TravelHeader active={product === "FLIGHT" ? "flights" : "hotels"} onProductChange={openSearch} />
-    <HomeServiceRail product={assisted ?? product} onProductChange={openSearch}/>
+    <HomeServiceRail/>
     <main id="main-content">
       <section className="destina-home-hero" aria-labelledby="home-title">
         <Image src="/travel/maldives.jpg" alt="" fill preload sizes="100vw" />
@@ -301,12 +303,13 @@ export default function HomeSearch({ children, offers, guides, startingProduct }
       <section id="trip-search" className="home-search-card" aria-label="Plan your trip" tabIndex={-1}>
         <div className="stitch-product-nav">
           <div className="home-product-tabs" role="group" aria-label="Booking type">
-            <button type="button" aria-pressed={!assisted && product === "HOTEL"} onClick={() => changeProduct("HOTEL")}><StitchSymbol name="hotel" size={31}/>Stays</button>
             <button type="button" aria-pressed={!assisted && product === "FLIGHT"} onClick={() => changeProduct("FLIGHT")}><StitchSymbol name="flight" size={31}/>Flights</button>
-            <button type="button" aria-pressed={assisted === "PACKAGE"} onClick={() => changeProduct("PACKAGE")}><StitchSymbol name="luggage" size={31}/>Flight + Hotel</button>
+            <button type="button" aria-pressed={!assisted && product === "HOTEL"} onClick={() => changeProduct("HOTEL")}><StitchSymbol name="hotel" size={31}/>Hotels</button>
             <button type="button" aria-pressed={assisted === "ACTIVITY"} onClick={() => changeProduct("ACTIVITY")}><TravelIcon name="holiday" size={30}/>Tours &amp; Activities</button>
+            <button type="button" aria-pressed={assisted === "PACKAGE"} onClick={() => changeProduct("PACKAGE")}><StitchSymbol name="luggage" size={31}/>Flight + Hotel</button>
           </div>
         </div>
+        <p className="home-test-badge" role="note"><span aria-hidden="true" />In testing · Try searches and checkout; no live bookings or payments</p>
         {assisted ? <HomeEnquirySearch key={assisted} product={assisted} draft={enquiryDrafts[assisted]} update={value=>setEnquiryDrafts(current=>({
           ...current,[assisted]:{...current[assisted],...value},
         }))}/> : <form ref={form} className="home-search-form" aria-describedby={notice ? "home-search-error" : undefined} onChange={clearCorrectableNotice} onSubmit={submit}>
@@ -315,13 +318,11 @@ export default function HomeSearch({ children, offers, guides, startingProduct }
             <label><input type="radio" name="journey" checked={roundTrip} onChange={() => setRoundTrip(true)} />Round trip</label>
             <label><input type="radio" name="journey" checked={!roundTrip} onChange={() => setRoundTrip(false)} />One way</label>
             <button className="stitch-multicity" type="button" onClick={() => advancedSearch(true)}>Multi-city</button>
-          </fieldset><select className="destina-cabin" aria-label="Cabin class" value={cabin} onChange={event => updateDraft({cabin: event.target.value})}>
-            {cabinChoices.map(([value,label]) => <option key={value} value={value}>{label}</option>)}
-          </select></div>}
+          </fieldset></div>}
           <div className={`home-search-fields ${product === "HOTEL" ? "is-hotel" : ""} ${roundTrip && product === "FLIGHT" ? "is-return" : ""}`}>
             {product === "FLIGHT" ? <div className="home-airports"><div className="home-search-input"><TravelIcon name="departure" size={18}/><AirportPicker key={`from-${airportRevision}`} name="from" label="From airport" initialCode={airports.from} showSelectedCode onCodeChange={setFromCode} onPicked={() => form.current?.querySelector<HTMLInputElement>('[data-airport-query="to"]')?.focus()} /></div><button className="home-swap" type="button" onClick={swapAirports} aria-label="Swap departure and arrival airports"><TravelIcon name="swap" size={16} /></button><div className="home-search-input"><TravelIcon name="arrival" size={18}/><AirportPicker key={`to-${airportRevision}`} name="to" label="To airport" initialCode={airports.to} showSelectedCode onCodeChange={setToCode} onPicked={() => setDepartureSignal(value => value + 1)} /></div></div> : <div className="home-search-input home-hotel-destination"><TravelIcon name="pin" size={18}/><HotelDestination initialQuery={hotelDestination.city} initialHotelIds={hotelDestination.hotelIds.split(",").filter(Boolean)} initialRegionId={hotelDestination.regionId} initialDestinationCursor={hotelDestination.destinationCursor} onResolvingChange={setDestinationResolving} /></div>}
             <div className="destina-search-dates">
-            <FareDatePicker compact openSignal={departureSignal} name="date" label={product === "FLIGHT" ? "Departure" : "Check-in"} value={date} min={today} startAtMinimum fares={showFlightFares ? outbound.days : undefined} onChange={value => {
+            <FareDatePicker compact openSignal={departureSignal} name="date" label={product === "FLIGHT" ? "Departure" : "Check-in"} value={date} min={today} fares={showFlightFares ? outbound.days : undefined} onChange={value => {
               const minimumEnd = product === "HOTEL" ? shiftDate(value, 1) : value;
               updateDraft({ date: value, end: product === "FLIGHT" && !end ? "" : end >= minimumEnd ? end : shiftDate(value, product === "HOTEL" ? 1 : 3) });
               // Auto-advance to the return / check-out calendar when that field is shown.

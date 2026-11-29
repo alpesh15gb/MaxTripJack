@@ -1543,7 +1543,7 @@ const top=pending.getBoundingClientRect().top+window.scrollY;window.scrollTo({to
     <div>
       <strong>{payment?'Payment order created':expired?'Price review expired':needsReview?'Price review needed':extrasRefreshSoon?'Refresh fare & extras before payment':`Price reviewed · ${remaining===null?'checking validity':`${Math.floor(remaining/60)}:${String(remaining%60).padStart(2,'0')} remaining`}`}</strong>
       <p className={!priceRefreshNeeded&&!payment?'booking-expiry-helper':undefined}>{payment?'Your original order is preserved. Check My trips if your payment status is unclear.':priceRefreshNeeded?quote?.product==='HOTEL'?'Your guest details are kept. Refresh the room price below, then choose Agree & pay for the latest total. Refreshing does not start payment.':'Your selected extras and traveller details are kept. Refresh the fare below, then choose Agree & pay for the latest total. Refreshing does not start payment.':'We’ll check the price again if needed before payment.'}</p>
-      <small className="checkout-test-mode">In testing · No live bookings or payments</small>
+      <small className="checkout-test-mode">In testing · You can complete checkout to try the flow; no live booking or payment is made</small>
     </div>
     {busy&&checkingSelection&&<p role="status">Checking the latest price and rules… Please wait before continuing.</p>}
     {!payment&&!paymentUncertain&&selection&&(!priceRefreshNeeded||!enteringTravellers)&&<button type="button" className="secondary" disabled={busy} aria-label={busy&&checkingSelection?'Checking current price…':'Refresh reviewed price'} onClick={()=>void review(selection,true)}>
@@ -1671,7 +1671,7 @@ const top=pending.getBoundingClientRect().top+window.scrollY;window.scrollTo({to
           <div className="flight-shopping-list">
           <div className="flight-shopping-sort-row booking-results-toolbar">
             <BookingResultsHeading id="flight-results-title"
-              title={pairedFares?`Choose your ${groupLabel(shownGroup).toLowerCase()} flight`:submittedLegs?.length?'Multi-city flights':`Flights from ${originCity||submittedSearch.from} to ${arrivalCity||submittedSearch.to}`}
+              title={pairedFares?(allSelected&&shownGroup===fareGroups.at(-1)?(fareGroups.length===2?'Both flights selected':'All flights selected'):`Choose your ${groupLabel(shownGroup).toLowerCase()} flight`):submittedLegs?.length?'Multi-city flights':`Flights from ${originCity||submittedSearch.from} to ${arrivalCity||submittedSearch.to}`}
               context={!pairedFares?`${resultJourney} · ${flightDisplayDate} · ${mobileParty}`:undefined}
               status={`${flightRows.length} ${flightRows.length===1?'flight':'flights'} found`} level={1}/>
             <div className="stitch-sort-buttons"><FlightResultShortcuts flights={flightRows} group={shownGroup} isCompatible={compatibleFare} sortBy={effectiveSort} onSort={changeFlightSort} disabled={busy}/></div>
@@ -1774,8 +1774,10 @@ const top=pending.getBoundingClientRect().top+window.scrollY;window.scrollTo({to
               {quote.totalMinor+(quote.discountMinor??0)!==reviewBase&&<div><dt>Selected flight extras</dt><dd>{money(quote.totalMinor+(quote.discountMinor??0)-reviewBase)}</dd></div>}
               {Boolean(quote.discountMinor)&&<div><dt>Promo {quote.promoCode}</dt><dd>−{money(quote.discountMinor!)}</dd></div>}
               <div className="booking-total"><dt>{checkoutConfigured?'Total payable':'Reviewed total'}</dt><dd>{money(quote.totalMinor)}</dd></div>
+              {quote.product==='HOTEL'&&<div className="checkout-pay-split checkout-pay-now"><dt>Pay now</dt><dd>{money(quote.totalMinor)}</dd></div>}
+              {quote.product==='HOTEL'&&<div className="checkout-pay-split checkout-pay-property"><dt>Pay at property</dt><dd>Not confirmed by the supplier</dd></div>}
             </dl>
-            <p className="muted">{quote.product==='HOTEL'?'For all guests and rooms. Check the supplier terms for any charges payable at the property.':'For all travellers. Supplier taxes and applicable booking charges are included in the reviewed total.'}</p>
+            <p className="muted">{quote.product==='HOTEL'?'For all guests and rooms. Local charges such as city tax or a deposit, if any, are set by the property and paid there.':'For all travellers. Supplier taxes and applicable booking charges are included in the reviewed total.'}</p>
           </details>
           <div className="checkout-summary-policy">
             <button type="button" className="inline-link" aria-controls="booking-fare-conditions" onClick={()=>showCheckoutDisclosure('booking-fare-conditions')}>View cancellation rules</button>
@@ -1803,6 +1805,7 @@ const top=pending.getBoundingClientRect().top+window.scrollY;window.scrollTo({to
               {paymentUncertain?<Link className="primary" href="/my-trips">Check payment status in My trips</Link>:<button type={priceRefreshNeeded&&!payment?'button':'submit'} onClick={priceRefreshNeeded&&!payment?()=>{if(selection)void review(selection,true,true);}:undefined} className="primary booking-continue" aria-describedby={!payment&&!priceRefreshNeeded?'checkout-consent':undefined} disabled={busy||(!priceRefreshNeeded&&(uncertainPromoQuote===quote.quoteId||Boolean(extrasPending)))||Boolean(payment&&priceRefreshNeeded)||(priceRefreshNeeded&&!selection)||providerUnavailable||recoveryBlocked}>
                 {providerUnavailable?'Online payment unavailable':busy?'Processing…':extrasPending==='saving'&&!priceRefreshNeeded?'Updating total…':payment?'Resume secure checkout':priceRefreshNeeded?'Refresh price to pay':<>Agree &amp; pay <span className="checkout-pay-amount">{money(quote.totalMinor)}</span></>}
               </button>}
+              {!paymentUncertain&&!payment&&!priceRefreshNeeded&&<p className="checkout-sticky-terms" aria-hidden="true">You accept the total and <Link href="/terms-of-use" target="_blank" rel="noopener noreferrer" tabIndex={-1}>booking terms</Link></p>}
             </div>
             <CheckoutPartySummary party={party} roomIndexes={quote.product==='HOTEL'?hotelParty.map(guest=>guest.roomIndex):undefined}
               entered={currentTravellerSummary} disabled={checkoutLocked} onEdit={editGuestField}/>

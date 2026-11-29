@@ -70,7 +70,7 @@ for (const [tab, topic, title] of [
 test('a featured destination opens a stay search with the selected hotel dates and party', async ({page, provider}) => {
   await page.goto('/?product=FLIGHT');
   const planner = page.getByRole('region', {name:'Plan your trip'});
-  await planner.getByRole('button', {name:'Stays', exact:true}).click();
+  await planner.getByRole('button', {name:'Hotels', exact:true}).click();
   await pickHomeDate(planner, 'Check-in', departure);
   await pickHomeDate(planner, 'Check-out', returning);
   await setHomeTravellers(planner, {adults:2});
@@ -116,9 +116,8 @@ test('family can choose cabin on homepage without losing search context', async 
   await page.goto('/?product=FLIGHT');
   const form=page.locator('.home-search-form');
   await pickHomeDate(form,'Departure',departure);
-  const cabin = form.getByRole('combobox',{name:'Cabin class', exact:true});
-  await cabin.selectOption('PREMIUM_ECONOMY');
-  await expect(cabin).toHaveValue('PREMIUM_ECONOMY');
+  // Cabin class has one control, inside Travellers & class.
+  await expect(form.getByRole('combobox',{name:'Cabin class', exact:true})).toHaveCount(0);
   // Children, infants and cabin are inside the Travellers & class field, after the dates.
   await setHomeTravellers(form,{adults:2,children:1,infants:1,cabin:'Business'});
   await expect(form.locator('.travellers-trigger')).toContainText('4 Travellers');
@@ -154,7 +153,7 @@ test('switching travel products preserves each homepage search draft', async ({p
   await pickHomeDate(form, 'Departure', departure);
   await pickHomeDate(form, 'Return', returning);
   await setHomeTravellers(form, {adults: 5, children: 1, cabin: 'Business'});
-  const hotels = planner.getByRole('button', {name: 'Stays', exact: true});
+  const hotels = planner.getByRole('button', {name: 'Hotels', exact: true});
   const flights = planner.getByRole('button', {name: 'Flights', exact: true});
   await hotels.click();
   await expect(form.locator('.travellers-trigger')).toContainText('1 Adult');
@@ -169,7 +168,7 @@ test('switching travel products preserves each homepage search draft', async ({p
   await expect(form.locator('input[name="date"]')).toHaveValue(departure);
   await expect(form.locator('input[name="end"]')).toHaveValue(returning);
   await expect(form.locator('.travellers-trigger')).toContainText('6 Travellers');
-  await expect(form.getByRole('combobox',{name:'Cabin class',exact:true})).toHaveValue('BUSINESS');
+  await expect(form.locator('.travellers-picker')).toContainText('Business');
   await hotels.click();
   await expect(form.getByLabel('Destination', {exact: true})).toHaveValue('Goa, India');
   await expect(form.locator('input[name="date"]')).toHaveValue(returning);
@@ -182,10 +181,10 @@ test('switching travel products preserves each homepage search draft', async ({p
 test('homepage hotel validation guides customers to the destination field', async ({page}) => {
   await page.goto('/?product=FLIGHT');
   const planner = page.getByRole('region', {name: 'Plan your trip'});
-  await planner.getByRole('button', {name: 'Stays', exact: true}).click();
+  await planner.getByRole('button', {name: 'Hotels', exact: true}).click();
   await planner.getByRole('button', {name: 'Search stays', exact: true}).click();
   const destination = planner.getByLabel('Destination', {exact: true});
-  await expect(planner.getByRole('alert')).toContainText('Choose a destination');
+  await expect(planner.getByRole('alert')).toContainText('Enter a destination');
   await expect(destination).toBeFocused();
   await destination.fill('Goa');
   await expect(planner.getByRole('alert')).toHaveCount(0);

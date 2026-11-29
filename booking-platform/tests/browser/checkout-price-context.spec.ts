@@ -25,7 +25,7 @@ test('first roundtrip review explains the whole-party price increase and display
  provider.quote=reviewedQuote({totalMinor:850000,summary:{from:'BOM',to:'DEL',date:departure,returnDate:returning,adults:1,children:0,infants:0}});
  await openFlightSearch(page,{roundTrip:true});
  await chooseFare(page,'Choose this outbound fare');await chooseFare(page,'Choose this return fare');
- await page.getByRole('button',{name:'Review selected journey (2/2)',exact:true}).click();
+ await page.getByRole('button',{name:'Review both flights',exact:true}).click();
  await expect(notice(page)).toBeVisible();await expect(notice(page)).toContainText('₹7,000');await expect(notice(page)).toContainText('₹8,500');
  await expect(notice(page)).toContainText('Complete selected itinerary · all travellers');
  const segments=page.locator('.selected-journey-recap li');await expect(segments).toHaveCount(2);

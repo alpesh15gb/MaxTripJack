@@ -85,7 +85,7 @@ test('return choice retains selected outbound and focuses complete journey revie
  await expect(context).toContainText('BOM → DEL · 09:15');await expect(context.getByRole('button',{name:'Change outbound',exact:true})).toBeVisible();
  await reference(page,testInfo,'journey-return-context');
  await page.locator('.fare-comparison-trigger').click();await page.getByRole('button',{name:'Choose this return fare',exact:true}).click();
- const review=page.getByRole('button',{name:'Review selected journey (2/2)',exact:true});await expect(review).toBeFocused();await expect(review).toBeInViewport();
+ const review=page.getByRole('button',{name:'Review both flights',exact:true});await expect(review).toBeFocused();await expect(review).toBeInViewport();
  await reference(page,testInfo,'journey-complete-selection');
  await review.click();await expect(page.locator('#booking-review-title')).toBeFocused();
  expect(provider.requests('/api/travel/review')[0].body).toEqual({searchId,priceIds:['onward-standard','return-standard']});
@@ -110,7 +110,7 @@ test('room workspace and back preserve the exact filtered search without another
  await expect(page.getByRole('button',{name:'Continue with room',exact:true})).toBeVisible();
  await page.locator('.stay-room-property-link').click();await expect(page.locator('#hotel-detail-title')).toBeFocused();
  await reference(page,testInfo,'journey-property-overview');
- await page.locator('.stay-rate-preview > .primary').click();await expect(page.locator('#hotel-room-options-title')).toBeFocused();
+ await page.locator('.stay-rate-preview .stay-preview-compare').click();await expect(page.locator('#hotel-room-options-title')).toBeFocused();
  await reference(page,testInfo,'journey-room-workspace');
  await page.getByRole('button',{name:'Back to stays',exact:true}).click();await expect(choose).toBeFocused();
  await expect(page.getByRole('combobox',{name:'Sort stays',exact:true})).toHaveValue('price-desc');await expect(page.locator('.hotel-shopping-card')).toHaveCount(1);

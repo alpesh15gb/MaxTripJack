@@ -21,7 +21,6 @@ export type FlightSelectionSummaryProps = {
  * This view never starts a search/review except through the explicit button. */
 export default function FlightSelectionSummary({ groups, activeGroup, busy, checking, onChange, onReview, allSelected }: FlightSelectionSummaryProps) {
   const total = allSelected ? selectedJourneyEstimate(groups) : null;
-  const selectedCount = groups.filter(item => item.flight && item.fare).length;
   return <section className="journey-leg-context flight-selection-summary" aria-label="Selected flight context">
     <h3>Your selected journey</h3>
     <ol>{groups.map(({ group, flight, fare }) => {
@@ -51,6 +50,6 @@ export default function FlightSelectionSummary({ groups, activeGroup, busy, chec
     })}</ol>
     <div className="selection-combined-total"><span>Complete journey · all travellers</span><strong>{total === null ? 'Complete total checked at review' : `${displayMoney(total)} estimated total`}</strong><p>All dates and times are local to each airport. Search estimates are not a quote; price and availability are checked when you continue.</p></div>
     {checking && <p role="status">Checking the current fare and conditions for your selected journey… Nothing is reserved yet.</p>}
-    {allSelected && <button id="review-selected-journey" type="button" className="primary" disabled={busy} onClick={onReview}>Review selected journey ({selectedCount}/{groups.length})</button>}
+    {allSelected && <button id="review-selected-journey" type="button" className="primary" disabled={busy} onClick={onReview}>{groups.length===2?'Review both flights':`Review all ${groups.length} flights`}</button>}
   </section>;
 }

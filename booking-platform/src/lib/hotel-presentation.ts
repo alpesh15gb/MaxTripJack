@@ -223,10 +223,13 @@ export function hotelCancellationLabel(source: unknown, now = Date.now()): strin
   const active = (hotelCancellationScheduleIsUnambiguous(cancellation) ? cancellation.penalties : []).filter(row => policyTime(row.from) <= now && now < policyTime(row.to));
   // No cancellation promise from a flag alone, ambiguous overlaps or a payment deadline.
   if (active.length === 1 && active[0].amount === 0 && cancellation.isRefundable !== false) {
-    const end = new Intl.DateTimeFormat('en-IN', {timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'}).format(policyTime(active[0].to));
-    return `Supplier free-cancellation window until ${end} IST · review full terms`;
+    const until = policyTime(active[0].to);
+    const sameYear = new Date(until).getUTCFullYear() === new Date(now).getUTCFullYear();
+    const date = new Intl.DateTimeFormat('en-IN', {timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', ...(sameYear ? {} : {year: 'numeric'})}).format(until);
+    const time = new Intl.DateTimeFormat('en-IN', {timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).format(until);
+    return `Free cancellation until ${date}, ${time} IST`;
   }
-  if (cancellation.isRefundable === false) return 'Non-refundable · review full terms';
-  if (active.length === 1 && active[0].amount > 0) return 'Cancellation charges apply · review full terms';
+  if (cancellation.isRefundable === false) return 'Non-refundable';
+  if (active.length === 1 && active[0].amount > 0) return 'Cancellation charges apply';
   return 'Cancellation terms require review';
 }

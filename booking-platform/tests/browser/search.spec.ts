@@ -38,7 +38,7 @@ test('same airport input is rejected locally, independent of display casing', as
 test('homepage hotel selection preserves selected destination and one-room adult occupancy', async ({ page, provider }) => {
   provider.search = { searchId, results: { hotels: [{ tjHotelId: '10001', name: 'Synthetic Goa Beach Stay', options: [] }] } };
   await page.goto('/');
-  await page.getByRole('region', { name: 'Plan your trip' }).getByRole('button', { name: 'Stays', exact: true }).click();
+  await page.getByRole('region', { name: 'Plan your trip' }).getByRole('button', { name: 'Hotels', exact: true }).click();
   const form = page.locator('.home-search-form');
   await form.getByLabel('Destination', { exact: true }).fill('Goa');
   await form.getByRole('option', { name: 'Goa, India', exact: true }).click();

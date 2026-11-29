@@ -33,8 +33,8 @@ test('refundable flag alone or payment deadline never claims free cancellation',
 });
 test('zero-penalty window interpreted in Kolkata time with exclusive end',()=>{
  const source={isRefundable:true,penalties:[{from:'2026-10-21T00:00:00',to:'2026-10-22T00:00:00',amount:0},{from:'2026-10-22T00:00:00',to:'2026-10-23T00:00:00',amount:1000}]};
- assert.match(hotelCancellationLabel(source,Date.parse('2026-10-21T12:00:00Z')),/Supplier free-cancellation window/);
- assert.equal(hotelCancellationLabel(source,Date.parse('2026-10-21T18:30:00Z')),'Cancellation charges apply · review full terms');
+ assert.match(hotelCancellationLabel(source,Date.parse('2026-10-21T12:00:00Z')),/^Free cancellation until \d+ \w+, \d\d:\d\d IST$/);
+ assert.equal(hotelCancellationLabel(source,Date.parse('2026-10-21T18:30:00Z')),'Cancellation charges apply');
 });
 test('overlapping or malformed penalty windows cannot promise free cancellation',()=>{
  const zero={from:'2026-10-21T00:00:00',to:'2026-10-23T00:00:00',amount:0};

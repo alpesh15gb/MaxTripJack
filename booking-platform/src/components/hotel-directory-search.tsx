@@ -1,6 +1,7 @@
 'use client';
 
 import {useState,type FormEvent} from 'react';
+import {unresolvedDestinationNotice} from '@/lib/destination-field';
 import HotelDestination from './hotel-destination';
 import {indiaToday} from '@/lib/booking-presentation';
 
@@ -15,8 +16,9 @@ export default function HotelDirectorySearch({query}: {query:string}) {
     const fields=new FormData(event.currentTarget);
     if (fields.get('hotelIds') || (fields.get('regionId') && fields.get('destinationCursor'))) return;
     event.preventDefault();
-    setMessage('Choose an available destination from the suggestions.');
-    event.currentTarget.querySelector<HTMLInputElement>('input[name="city"]')?.focus();
+    const city=event.currentTarget.querySelector<HTMLInputElement>('input[name="city"]');
+    setMessage(unresolvedDestinationNotice(city));
+    city?.focus(); city?.select();
   }
 
   return <form action="/book" method="get" className="catalogue-live-search" onSubmit={submit} aria-label="Check room availability">

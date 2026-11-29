@@ -118,13 +118,8 @@ export function TravelNavigation({active, onProductChange, hotelHref, mobileTitl
   </>;
 }
 
-export function HomeServiceRail({product, onProductChange}: {product: "FLIGHT" | "HOTEL" | "PACKAGE" | "ACTIVITY"; onProductChange: (product: "FLIGHT" | "HOTEL" | "PACKAGE" | "ACTIVITY") => void}) {
+export function HomeServiceRail() {
   return <nav className="home-service-rail" aria-label="Travel services">
-    <button type="button" title="Flights" aria-label="Flights" aria-current={product === "FLIGHT" ? "true" : undefined} onClick={() => onProductChange("FLIGHT")}><StitchSymbol name="flight" size={18}/></button>
-    <button type="button" title="Hotels" aria-label="Hotels" aria-current={product === "HOTEL" ? "true" : undefined} onClick={() => onProductChange("HOTEL")}><StitchSymbol name="hotel" size={18}/></button>
-    <button type="button" title="Tours & Activities" aria-label="Tours & Activities" aria-current={product === "ACTIVITY" ? "true" : undefined} onClick={() => onProductChange("ACTIVITY")}><TravelIcon name="holiday" size={18}/></button>
-    <button type="button" title="Flight + Hotel" aria-label="Flight + Hotel" aria-current={product === "PACKAGE" ? "true" : undefined} onClick={() => onProductChange("PACKAGE")}><StitchSymbol name="luggage" size={18}/></button>
-    <hr/>
     {serviceLinks.map(link => <Link key={link.href} title={link.label} aria-label={link.label} href={link.href}><TravelIcon name={link.icon} size={18}/></Link>)}
     <hr/>
     <Link title="Find my trip" aria-label="Find my trip" href="/my-trips"><TravelIcon name="receipt" size={18}/></Link>

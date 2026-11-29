@@ -101,7 +101,7 @@ test('hotel NAME opens property overview, gallery, room rate, review and reversi
  await capture(page,testInfo,'hotel-gallery-open');await page.keyboard.press('Escape');
  await expect(page.getByRole('dialog')).not.toBeVisible();await expect(gallery).toBeFocused();await expect(page).not.toHaveURL(/gallery=1/);
  await gallery.click();await page.goBack();await expect(page.getByRole('dialog')).not.toBeVisible();await expect(page.locator('#hotel-detail-title')).toBeVisible();
- await page.locator('.stay-rate-preview > .primary').click();await expect(page.locator('#hotel-room-options-title')).toBeInViewport();
+ await page.locator('.stay-rate-preview .stay-preview-compare').click();await expect(page.locator('#hotel-room-options-title')).toBeInViewport();
  const breakfast=page.locator('.room-option-card').filter({hasText:'₹9,200'});await expect(breakfast.getByRole('heading',{name:'Breakfast included'})).toBeVisible();
  await expect(breakfast.locator('.stay-rate-total')).toContainText('Estimated full stay total');
  await expect(breakfast.locator('.stay-rate-total')).toContainText('4 nights · 1 room · 2 guests');

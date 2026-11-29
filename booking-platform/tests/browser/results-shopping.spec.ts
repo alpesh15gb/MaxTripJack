@@ -263,14 +263,14 @@ test('room preferences update the minimum and rate count while preserving the ex
  await page.getByRole('article',{name:'Breakfast Garden Stay',exact:true}).getByRole('button',{name:'Choose room',exact:true}).click();
  const preview=page.getByRole('complementary',{name:'Stay price summary',exact:true});
  await expect(preview).toContainText('₹2,805.89');
- await expect(preview.getByRole('button',{name:'View 3 room rates',exact:true})).toBeVisible();
+ await expect(preview.getByRole('button',{name:'Compare all 3 rates',exact:true})).toBeVisible();
  await page.getByRole('checkbox',{name:'Breakfast included',exact:true}).check();
  await expect(page.locator('.stay-room-rate')).toHaveCount(2);
  await expect(page.locator('.stay-rate-count')).toHaveText('2 of 3 rates match');
  await expect(preview).toContainText('₹2,982.57');
  await expect(preview).not.toContainText('₹2,805.89');
  await expect(preview).not.toContainText('ROOM ONLY');
- await expect(preview.getByRole('button',{name:'View 2 room rates',exact:true})).toBeVisible();
+ await expect(preview.getByRole('button',{name:'Compare all 2 rates',exact:true})).toBeVisible();
  await expect(page.locator('.stay-room-group')).toHaveCount(1);
  await expect(page.locator('[data-room-option-id="room-only"]')).toHaveCount(0);
  await expectNoHorizontalOverflow(page);

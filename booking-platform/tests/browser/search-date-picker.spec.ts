@@ -78,7 +78,7 @@ test('Done on hotel guests brings the labelled search row and submit button back
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto('/?product=FLIGHT');
   const planner = page.getByRole('region', {name:'Plan your trip'});
-  await planner.getByRole('button', {name:'Stays', exact:true}).click();
+  await planner.getByRole('button', {name:'Hotels', exact:true}).click();
   await planner.getByLabel('Destination', {exact:true}).fill('Goa');
   await planner.getByRole('option', {name:'Goa, India', exact:true}).click();
   await pickHomeDate(planner, 'Check-in', departure);

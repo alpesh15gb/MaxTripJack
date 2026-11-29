@@ -35,9 +35,9 @@ const resultDepartureDate = new Intl.DateTimeFormat('en-IN', {weekday: 'short', 
 
 function resultClock(timestamp: string | undefined) {
   const local = travelTimeLabel(timestamp);
-  if (local === 'Time unavailable') return local;
-  const hour = Number(local.slice(0, 2));
-  return `${hour % 12 || 12}${local.slice(2)} ${hour < 12 ? 'AM' : 'PM'}`;
+
+  // One 24-hour convention across results, the fare drawer and review.
+  return local;
 }
 
 function resultDate(timestamp: string) {

@@ -66,20 +66,21 @@ export default function HotelResults<T extends HotelResult & {options?:Available
  const activeFilterCount=activeFilters.length+selectedAmenities.length+Number(Boolean(filters.board))+Number(filters.freeCancellation);
  const hasLocations=hotels.some(hotel=>hotel.property?.city?.trim()||hotel.property?.address?.trim());
  const stayLabel=context?`${nights?`${nights} night${nights===1?'':'s'} · `:''}${context.rooms} room${context.rooms===1?'':'s'} · ${context.guests} guest${context.guests===1?'':'s'}`:'All selected rooms and guests';
+ const stayCountLabel=shown.length===hotels.length?`${hotels.length} stay${hotels.length===1?'':'s'}`:`${shown.length} of ${hotels.length} stays`;
  const update=<K extends keyof typeof filters>(key:K,value:(typeof filters)[K])=>setFilters(current=>({...current,[key]:value}));
  const toggleAmenity=(id:HotelAmenityId)=>setFilters(current=>{const selected=selectedHotelAmenities(current.amenities);return {...current,amenities:(selected.includes(id)?selected.filter(item=>item!==id):[...selected,id]).join(',')};});
  const focusResults=()=>requestAnimationFrame(()=>document.getElementById('hotel-results-title')?.focus({preventScroll:true}));
- const propertySearch=<label className="hotel-property-search"><TravelIcon name="search" size={17}/><input type="search" aria-label="Property name" maxLength={150} value={filters.name} onChange={event=>update('name',event.target.value)} placeholder={`Search ${hotels.length} loaded properties`}/></label>;
+ const propertySearch=<label className="hotel-property-search"><TravelIcon name="search" size={17}/><input type="search" aria-label="Property name" maxLength={150} value={filters.name} onChange={event=>update('name',event.target.value)} placeholder="Search by property name"/></label>;
  const filterFields=()=><>
    <div className="hotel-filter-heading"><h3>Refine your stay</h3><button type="button" className="hotel-reset" disabled={!activeFilterCount} onClick={()=>setFilters({...emptyHotelFilters})}>Reset filters</button></div>
-   {hasMore&&<p>Filters apply to the properties loaded so far.</p>}
+   {hasMore&&<p>Filters apply to the stays shown. Load more stays to see further matches.</p>}
    {expanded&&propertySearch}
    <label>Area or address<input type="search" maxLength={150} value={filters.area} onChange={e=>update('area',e.target.value)} placeholder="Search a location" aria-describedby={`${filterHelpId}-location`} disabled={!hasLocations&&!filters.area}/></label>
    <small id={`${filterHelpId}-location`}>{hasLocations?'Search the city or address shown on these stays. Properties without a matching location are excluded.':metadataStatus==='loading'?'Location details are still loading.':'Location details have not been supplied for these stays yet.'}</small>
    {boards.length>0&&<label>Meal plan<select value={filters.board} onChange={event=>update('board',isHotelBoard(event.target.value)?event.target.value:'')} aria-describedby={`${filterHelpId}-rates`}><option value="">Any meal plan</option>{boards.map(board=><option key={board} value={board}>{hotelBoardLabels[board]}</option>)}</select></label>}
    {refundable&&<fieldset className="hotel-practical-amenities"><legend>Cancellation</legend><label className="hotel-amenity-filter-option"><input type="checkbox" checked={filters.freeCancellation} onChange={event=>update('freeCancellation',event.target.checked)} aria-describedby={`${filterHelpId}-rates`}/><span>Free cancellation available now</span></label></fieldset>}
    {(boards.length>0||refundable)&&<small id={`${filterHelpId}-rates`}>Filters require one room rate with the selected terms. We recheck the terms at review.</small>}
-   <fieldset className="hotel-practical-amenities"><legend>Practical amenities</legend>{amenities.length?<>{amenities.map(item=><label key={item.id} className="hotel-amenity-filter-option"><input type="checkbox" aria-label={item.label} checked={selectedAmenities.includes(item.id)} onChange={()=>toggleAmenity(item.id)}/><span>{item.label}</span><span className="hotel-filter-option-count" aria-label={`${item.count} loaded stays`}>{item.count}</span></label>)}<small>Counts cover loaded stays. Select several to require all of them; stays without these details will not appear. Charges and availability can vary.</small></>:<p className="hotel-filter-unavailable">{metadataStatus==='loading'?'Adding supplied amenities…':'No matching practical amenities have been supplied for these stays yet.'}</p>}</fieldset>
+   <fieldset className="hotel-practical-amenities"><legend>Practical amenities</legend>{amenities.length?<>{amenities.map(item=><label key={item.id} className="hotel-amenity-filter-option"><input type="checkbox" aria-label={item.label} checked={selectedAmenities.includes(item.id)} onChange={()=>toggleAmenity(item.id)}/><span>{item.label}</span><span className="hotel-filter-option-count" aria-label={`${item.count} stay${item.count===1?'':'s'}`}>{item.count}</span></label>)}<small>Counts cover the stays shown. Select several to require all of them; stays without these details will not appear. Charges and availability can vary.</small></>:<p className="hotel-filter-unavailable">{metadataStatus==='loading'?'Adding supplied amenities…':'No matching practical amenities have been supplied for these stays yet.'}</p>}</fieldset>
    <label>Maximum stay total (₹)<input type="number" min="0" step="1" inputMode="numeric" value={filters.budget} onChange={e=>update('budget',e.target.value)} placeholder="No limit"/></label>
    <small>Estimated total for all selected rooms. Unpriced stays are excluded when a limit is set.</small>
    <label>Property category<select aria-label="Property category" value={filters.category} onChange={e=>update('category',e.target.value)}><option value="">All categories</option>{categories.map(rating=><option key={rating} value={rating}>{rating} star{rating===1?'':'s'}</option>)}</select></label>
@@ -89,7 +90,7 @@ export default function HotelResults<T extends HotelResult & {options?:Available
  return <div className="hotel-shopping hotel-comparison hotel-reference-results">
   <div className="hotel-shopping-toolbar booking-results-toolbar">
    <BookingResultsHeading id="hotel-results-title" title={destination?`Hotels in ${destination}`:'Available hotels'}
-    status={<>{shown.length} of {hotels.length} loaded stays{hotels.length>0&&metadataStatus!=='ready'&&<span className="hotel-content-status">{metadataStatus==='loading'?'Adding property details…':'Some details unavailable.'}</span>}</>}>
+    status={<>{stayCountLabel}{hotels.length>0&&metadataStatus!=='ready'&&<span className="hotel-content-status">{metadataStatus==='loading'?'Adding property details…':'Some details unavailable.'}</span>}</>}>
     {context&&<p className="hotel-search-dates" aria-label="Selected check-in and check-out dates">{travelDateLabel(context.checkIn)} – {travelDateLabel(context.checkOut)}</p>}
     <p className="hotel-search-scope">{stayLabel}</p>
    </BookingResultsHeading>
@@ -106,7 +107,7 @@ export default function HotelResults<T extends HotelResult & {options?:Available
   <dialog ref={drawer} id="hotel-filter-dialog" className="hotel-filter-drawer" aria-labelledby="hotel-filter-dialog-title" onClose={event=>{if(event.currentTarget.open)return;setExpanded(false);if(active)filterTrigger.current?.focus({preventScroll:true});}} onClick={event=>{if(event.target===event.currentTarget){const rect=event.currentTarget.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)event.currentTarget.close();}}}>
    <header><h2 id="hotel-filter-dialog-title">Filter stays</h2><button type="button" className="secondary" onClick={()=>drawer.current?.close()} aria-label="Close filters">Close <span aria-hidden="true">×</span></button></header>
    <div className="hotel-search-filters">{expanded&&filterFields()}</div>
-   <footer><p role="status">{shown.length} of {hotels.length} loaded stays match</p><button type="button" className="primary" onClick={()=>drawer.current?.close()}>Show {shown.length} stay{shown.length===1?'':'s'}</button></footer>
+   <footer><p role="status">{stayCountLabel}</p><button type="button" className="primary" onClick={()=>drawer.current?.close()}>Show {shown.length} stay{shown.length===1?'':'s'}</button></footer>
   </dialog>
   <div className="hotel-shopping-results">
    {amenities.length>0&&<div className="stay-quick-amenities" role="group" aria-label="Quick amenity filters">

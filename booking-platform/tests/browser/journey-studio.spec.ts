@@ -4,7 +4,7 @@ test('the booking planner and destination cards keep searches accessible',async(
   await page.goto('/');
   await expect(page.getByRole('heading',{level:1})).toHaveText('Travel Made Simple');
   const planner=page.getByRole('region',{name:'Plan your trip'});
-  await expect(planner.getByRole('button',{name:'Stays',exact:true})).toHaveAttribute('aria-pressed','true');
+  await expect(planner.getByRole('button',{name:'Hotels',exact:true})).toHaveAttribute('aria-pressed','true');
   await expect(planner).toHaveCSS('background-color','rgb(255, 255, 255)');
   await planner.getByRole('button',{name:'Flights',exact:true}).click();
   const submit=planner.getByRole('button',{name:'Search flights',exact:true});

@@ -32,7 +32,7 @@ async function reviewRoundTrip(page:Page,provider:ProviderFixture){
  provider.search=flightResults(true);
  await openFlightSearch(page,{roundTrip:true});
  await selectFare(page,'Choose this outbound fare');await selectFare(page,'Choose this return fare');
- await page.getByRole('button',{name:/Review selected journey \(2\/2\)/}).click();
+ await page.getByRole('button',{name:/Review both flights/}).click();
  await continueToTravellerDetails(page);
  await expect(form(page)).toBeVisible();
  await form(page).getByLabel('First name',{exact:true}).fill('Aarav');await form(page).getByLabel('Last name',{exact:true}).fill('Example');

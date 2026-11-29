@@ -57,15 +57,15 @@ test('return journeys require one outbound and one return fare in canonical orde
   provider.search = flightResults(true);
   provider.quote = reviewedQuote({ totalMinor: 1308000, summary: { from: 'BOM', to: 'DEL', date: departure, returnDate: returning, adults: 1 } });
   await openFlightSearch(page, { roundTrip: true });
-  await expect(page.getByRole('button', { name: /^Review selected journey/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Review (both|all) / })).toHaveCount(0);
   await expect(page.getByRole('region',{name:'Selected flight context'})).toContainText('Choose this flight next');
   await selectVisibleFare(page, 'Choose this outbound fare');
   await expect(page.getByRole('button', { name: 'Return', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('button', { name: /^Review selected journey/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Review (both|all) / })).toHaveCount(0);
   await expect(page.getByRole('region',{name:'Selected flight context'})).toContainText('BOM → DEL');
   expect(provider.requests('/api/travel/review')).toHaveLength(0);
   await selectVisibleFare(page, 'Choose this return fare');
-  await page.getByRole('button', { name: /Review selected journey \(2\/2\)/ }).click();
+  await page.getByRole('button', { name: /Review both flights/ }).click();
   await expect(page.getByRole('form', { name: 'Review and travellers' })).toBeVisible();
   expect(provider.requests('/api/travel/review')[0].body).toEqual({ searchId, priceIds: ['onward-standard', 'return-standard'] });
 });

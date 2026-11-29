@@ -107,6 +107,7 @@ export default function FlightResultShortcuts({ flights, group, isCompatible, so
         <span className="flight-sort-card-value">
           {value}{(sort === 'price' ? lowest : sort === 'best' ? best : null)?.priceMinor != null && <> <small>INR</small></>}
         </span>
+        {sort === 'best' && best && <span className="flight-sort-card-note" aria-hidden="true">{lowest?.priceMinor != null && best.priceMinor === lowest.priceMinor ? 'Also the cheapest' : 'Price, time and stops'}</span>}
         <span className="sr-only" id={description}>{value}{detail && `. ${detail}`}</span>
       </button>;
     })}

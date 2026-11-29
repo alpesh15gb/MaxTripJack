@@ -53,7 +53,7 @@ export default function BookingLookup({emailVerified, initiallyOpen, guest=false
   async function submit(data: FormData) {
     const value = String(data.get('pnr') ?? '').trim();
     const email = String(data.get('bookingEmail') ?? '').trim();
-    if (guest && compact && email && (email.toLowerCase() !== sessionEmail || sessionPending || sessionRefetching || sessionError)) {
+    if (guest && email && (email.toLowerCase() !== sessionEmail || sessionPending || sessionRefetching || sessionError)) {
       setMatches([]);
       setStatus('');
       onVerificationActive?.(true);
@@ -91,11 +91,16 @@ export default function BookingLookup({emailVerified, initiallyOpen, guest=false
   }
 
   const content = <>
-    {guest && !compact && <p>Find a guest booking in the browser you used to book it. Using a different browser or device? <Link href={accountHref('/my-trips')}>Sign in with the email on your booking</Link> to see your trips there.</p>}
+    {guest && <ul className="booking-lookup-ways" aria-label="Ways to find your trip">
+      <li><strong>Booked in this browser?</strong> Enter your reference.</li>
+      <li><strong>On another device?</strong> Add your booking email and we’ll send a code to verify it.</li>
+      <li><strong>Have an account?</strong> <Link href={accountHref('/my-trips')}>Sign in</Link> to see all your trips.</li>
+    </ul>}
     {emailVerified || guest ? <form action={submit}>
-      <label>Booking reference or airline PNR<input name="pnr" value={reference} placeholder={compact?'e.g. ABC123':'e.g. MT-1234ABCD'} disabled={pending} onChange={event=>{setReference(event.target.value);setMatches([]);setStatus('');}} required autoCapitalize="characters" autoComplete="off" pattern={'(?:[A-Za-z0-9]{4,12}|[Mm][Tt]\\x2D[0-9a-fA-F]{8})'} maxLength={12}/></label>
-      {guest && compact && <div className="booking-lookup-email"><label>Booking email (optional)<input name="bookingEmail" type="email" value={bookingEmail} autoComplete="email" maxLength={254} disabled={pending} aria-describedby={`${id}-email-hint`} placeholder="you@example.com" onChange={event=>{setBookingEmail(event.target.value);setMatches([]);setStatus('');}}/></label>
-        <small id={`${id}-email-hint`}>Use this to verify your email if you booked on another device.</small>
+      <label>Booking reference or airline PNR<input name="pnr" value={reference} placeholder={compact?'e.g. ABC123':'e.g. MT-1234ABCD'} disabled={pending} onChange={event=>{setReference(event.target.value);setMatches([]);setStatus('');}} required autoCapitalize="characters" autoComplete="off" aria-describedby={`${id}-reference-hint`} pattern={'(?:[A-Za-z0-9]{4,12}|[Mm][Tt]\\x2D[0-9a-fA-F]{8})'} maxLength={12}/></label>
+      <small id={`${id}-reference-hint`} className="booking-lookup-reference-hint">Hotels: use your MaxTravel reference (MT-…). Flights: the MaxTravel reference or the airline PNR.</small>
+      {guest && <div className="booking-lookup-email"><label>Booking email (optional)<input name="bookingEmail" type="email" value={bookingEmail} autoComplete="email" maxLength={254} disabled={pending} aria-describedby={`${id}-email-hint`} placeholder="you@example.com" onChange={event=>{setBookingEmail(event.target.value);setMatches([]);setStatus('');}}/></label>
+        <small id={`${id}-email-hint`}>Only needed on a different browser or device. Can’t reach that email? <Link href="/customer-support">Contact support</Link> with your reference.</small>
       </div>}
       <button ref={opener} type="submit" className="primary" disabled={pending}>{pending ? 'Finding booking…' : compact ? 'Find my trip' : 'Find booking'}</button>
     </form> : <p><Link href={accountHref('/my-trips?lookup=flight')}>Sign in with your verified booking email</Link> to look up a booking.</p>}

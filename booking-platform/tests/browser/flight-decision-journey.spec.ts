@@ -50,7 +50,7 @@ for(const width of [null,320])for(const unknown of [false,true])test(`complete r
  await expect(summary).toContainText(travelDateTimeLabel(outbound.sI[0].dt));await expect(summary).toContainText(travelDateTimeLabel(back.sI[0].at));await expect(summary).toContainText('+1 calendar day');
  await expect(summary.locator('.selection-combined-total')).toContainText(unknown?'Complete total checked at review':'₹13,080 estimated total');
  await expect(summary).toContainText('Search estimates are not a quote');
- const reviewAction=summary.getByRole('button',{name:'Review selected journey (2/2)'});
+ const reviewAction=summary.getByRole('button',{name:'Review both flights'});
  await expect(reviewAction).toBeFocused();
  const visible=await page.evaluate(()=>{
   const header=document.querySelector<HTMLElement>('.travel-navigation');
@@ -73,9 +73,9 @@ for(const width of [null,320])for(const unknown of [false,true])test(`complete r
  let writes=0,release!:()=>void;const held=new Promise<void>(resolve=>{release=resolve;});
  await page.route('**/api/travel/review',async route=>{writes++;await held;await route.fulfill({json:provider.quote});});
  try{
-  await summary.getByRole('button',{name:'Review selected journey (2/2)'}).click();
-  await expect(summary.getByRole('button',{name:'Review selected journey (2/2)'})).toBeDisabled();
-  await summary.getByRole('button',{name:'Review selected journey (2/2)'}).evaluate(button=>{(button as HTMLButtonElement).click();});
+  await summary.getByRole('button',{name:'Review both flights'}).click();
+  await expect(summary.getByRole('button',{name:'Review both flights'})).toBeDisabled();
+  await summary.getByRole('button',{name:'Review both flights'}).evaluate(button=>{(button as HTMLButtonElement).click();});
   await expect.poll(()=>writes).toBe(1);await expect(summary).toContainText('Nothing is reserved yet');
  }finally{release();}
  await expect(page.getByRole('form',{name:'Review and travellers'})).toBeVisible();expect(writes).toBe(1);

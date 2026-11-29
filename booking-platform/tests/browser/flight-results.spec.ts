@@ -93,8 +93,8 @@ test('flight shopping preserves local dates, airport identity and party fare con
  await page.getByRole('spinbutton',{name:'Maximum total for all travellers (₹)',exact:true}).fill('13000');await expect(cards).toHaveCount(1);
  await expect(cards.first()).toContainText('+1 calendar day');await expect(cards.first()).toContainText('NMI');await expect(cards.first()).toContainText('Navi Mumbai');
  const route=cards.first().locator('.flight-route-line');
- await expect(route).toContainText('11:25 PM');
- await expect(route).toContainText('1:50 AM');
+ await expect(route).toContainText('23:25');
+ await expect(route).toContainText('01:50');
  await expect(route.getByText('Direct',{exact:true})).toBeVisible();
  const timeline=await route.locator('.flight-route-track').evaluate(track=>{
   const line=track.querySelector('.flight-track-drawing');

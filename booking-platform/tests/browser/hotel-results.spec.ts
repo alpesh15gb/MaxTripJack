@@ -127,7 +127,7 @@ test('hotel results prioritize real stay totals with scoped filters, sorting and
  await page.goto('/book?'+new URLSearchParams({product:'HOTEL',hotelIds:'10001,10002,10003',city:'Goa',date:departure,end:returning,adults:'2',autoSearch:'1'}));
  const cards=page.locator('.hotel-shopping-card');
  await expect(cards).toHaveCount(3);await expect(cards.first()).toHaveAttribute('aria-label','Bay Stay');
- await expect(page.getByRole('status').filter({hasText:'3 of 3 loaded stays'})).toBeVisible();
+ await expect(page.getByRole('status').filter({hasText:'3 stays'})).toBeVisible();
  await expect(cards.first()).toContainText('Estimated stay total');await expect(cards.first()).toContainText('1 room · 2 guests');
  await expect(cards.first()).toContainText('From ₹4,000');await expect(cards.first()).toContainText('₹1,000 average per night');
  await expect(cards.first().getByRole('link',{name:'Show Bay Stay on map',exact:true})).toHaveAttribute('href',/query=Bay%20Stay%2C%20Bay%20Road%2C%20Goa/);
