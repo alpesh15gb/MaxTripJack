@@ -209,17 +209,19 @@ test('typed optional documents survive becoming required and becoming optional a
  provider.quote=flightQuote([fare()]);await openFlight(page);await fillTraveller(page);
  await form(page).getByText('Add date of birth (optional)',{exact:true}).click();
  await form(page).getByText('Travel documents (optional for this fare)',{exact:true}).click();
- const entered:{[key:string]:string}={'dob-0':'1990-01-01','passport-0':'A1234567','expiry-0':'2035-01-01','nationality-0':'IN','pan-0':'ABCDE1234F'};
+ const entered:{[key:string]:string}={'dob-0':'1990-01-01','passport-0':'A1234567','expiry-0':'2035-01-01','nationality-0':'IN'};
  for(const [name,value] of Object.entries(entered))await form(page).locator(`[name="${name}"]`).fill(value);
  await reviewPayment(page);
  provider.quote=reviewedQuote({quoteId:renewedId,review:{conditions:{pcs:{pm:true},ipa:true,dob:{adobr:true}}}});
  await refresh(page);await expect(pay(page)).toBeVisible();
  for(const [name,value] of Object.entries(entered))await expect(form(page).locator(`[name="${name}"]`)).toHaveValue(value);
+ await expect(form(page).locator('[name="pan-0"]')).toHaveAttribute('required');
  provider.quote=flightQuote([fare()],'66666666-6666-4666-8666-666666666666');
  await refresh(page);await expect(pay(page)).toBeVisible();
  for(const [name,value] of Object.entries(entered))await expect(form(page).locator(`[name="${name}"]`)).toHaveValue(value);
  await page.getByRole('button',{name:'Edit traveller details',exact:true}).click();
  await expect(form(page).locator('[name="passport-0"]')).not.toHaveAttribute('required');
+ await expect(form(page).locator('[name="pan-0"]')).toHaveCount(0);
  await retainedTraveller(page);expect(provider.requests('/api/payments/create')).toHaveLength(0);
 });
 

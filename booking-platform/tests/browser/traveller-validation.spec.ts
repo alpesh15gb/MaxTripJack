@@ -70,21 +70,21 @@ test('passport validation uses final travel in saved quote, not an edited unsubm
  await expect.poll(()=>provider.requests('/api/payments/create').length).toBe(1);await expect(page.locator('#traveller-errors')).toHaveCount(0);
 });
 
-test('optional DOB and document sections open for field-level adult age and PAN errors',async({page,provider})=>{
+test('optional DOB and document sections open for field-level adult age and document errors',async({page,provider})=>{
  await openFlightSearch(page);await selectFare(page);await fillParty(page,1);
  const dobSection=page.locator('.traveller-card details').filter({hasText:'Add date of birth'});
  const documents=page.locator('.traveller-card details').filter({hasText:'Travel documents'});
  await dobSection.locator('summary').click();await page.locator('[name="dob-0"]').fill(birthForAge(10));await dobSection.locator('summary').click();
  await attemptPayment(page);await expect(dobSection).toHaveAttribute('open','');await expect(page.locator('[name="dob-0"]')).toBeFocused();
  await page.locator('[name="dob-0"]').fill('1990-01-01');
- await documents.locator('summary').click();await page.locator('[name="pan-0"]').fill('123');await documents.locator('summary').click();
+ await documents.locator('summary').click();await page.locator('[name="nationality-0"]').fill('1');await documents.locator('summary').click();
  const gst=page.locator('#booking-review details').filter({has:page.locator('[name="gstNumber"]')});
  await gst.locator('summary').click();await page.locator('[name="gstNumber"]').fill('short');await gst.locator('summary').click();
  await attemptPayment(page);
- await expect(page.locator('[name="pan-0"]')).toBeFocused();await expect(documents).toHaveAttribute('open','');await expect(gst).toHaveAttribute('open','');
+ await expect(page.locator('[name="nationality-0"]')).toBeFocused();await expect(documents).toHaveAttribute('open','');await expect(gst).toHaveAttribute('open','');
  await expect(page.locator('[name="gstNumber"]')).toHaveAttribute('aria-invalid','true');
  await expect(page.locator('#traveller-errors')).toContainText('Registered business name');
- await page.locator('[name="pan-0"]').fill('abcde1234f');await page.locator('[name="gstNumber"]').fill('123456789012345');await page.locator('[name="gstName"]').fill('Synthetic Business');
+ await page.locator('[name="nationality-0"]').fill('in');await page.locator('[name="gstNumber"]').fill('123456789012345');await page.locator('[name="gstName"]').fill('Synthetic Business');
  await inlineReview(page);expect(provider.requests('/api/payments/create')).toHaveLength(0);await noPrivateStorage(page);
  await attemptPayment(page);await expect.poll(()=>provider.requests('/api/payments/create').length).toBe(1);await expect(page.locator('#traveller-errors')).toHaveCount(0);await expectNoHorizontalOverflow(page);
 });

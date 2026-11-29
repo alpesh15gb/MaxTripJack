@@ -1,6 +1,6 @@
 import {continueToTravellerDetails, test,expect,capture,departure,returning,reviewedQuote,searchId,expectNoHorizontalOverflow} from './fixtures';
 
-for(const panRequired of [false,true,'false'] as const)test(`hotel PAN ${JSON.stringify(panRequired)} respects the primary guest and keeps other documents optional`,async({page,provider},testInfo)=>{
+for(const panRequired of [false,true,'false'] as const)test(`hotel PAN ${JSON.stringify(panRequired)} asks only the primary guest for PAN, and only when the rate requires it`,async({page,provider},testInfo)=>{
  const option={optionId:'pan-room',roomInfo:[{name:'Deluxe room'}],mealBasis:'ROOM_ONLY',inclusions:['Wi-Fi'],pricing:{totalPrice:8000,currency:'INR'},compliance:{panRequired},cancellation:{policy:'Cancellation charges apply.'}};
  provider.search={searchId,results:{hotels:[{tjHotelId:'10001',name:'Synthetic document stay',customerEstimateMinor:800000}]}};
  provider.overrides['POST /api/travel/hotel-detail']={body:{options:[option]}};
@@ -16,8 +16,7 @@ for(const panRequired of [false,true,'false'] as const)test(`hotel PAN ${JSON.st
  }
  await form.getByLabel('Email',{exact:true}).fill('checkout@example.test');
  await form.getByLabel('Mobile number',{exact:true}).fill('9876543210');
- await expect(form.locator('[name="pan-1"]')).not.toHaveAttribute('required');
- await expect(form.locator('[name="pan-1"]')).not.toBeVisible();
+ await expect(form.locator('[name="pan-1"]')).toHaveCount(0);
  if(panRequired===true){
   await expect(form.locator('[name="pan-0"]')).toBeVisible();
   await expect(form.locator('[name="pan-0"]')).toHaveAttribute('required');
@@ -41,8 +40,7 @@ for(const panRequired of [false,true,'false'] as const)test(`hotel PAN ${JSON.st
   await expect.poll(panIsUncovered).toBe(true);
   await page.screenshot({path:testInfo.outputPath(`hotel-pan-corrected-focus-${testInfo.project.name}.png`),animations:'disabled'});
  }else{
-  await expect(form.locator('[name="pan-0"]')).not.toHaveAttribute('required');
-  await expect(form.locator('[name="pan-0"]')).not.toBeVisible();
+  await expect(form.locator('[name="pan-0"]')).toHaveCount(0);
  }
  await expectNoHorizontalOverflow(page);
  await capture(page,testInfo,`hotel-pan-${String(panRequired)}-guests`);

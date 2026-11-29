@@ -40,6 +40,18 @@ export default function SearchPickerDialog({ id, label, className, children, fit
     }
     if (modal) dialog.showModal();
     else dialog.show();
+    // When the panel fits on neither side of its field, scroll the page just
+    // enough for the whole panel to show below the field, then re-anchor it.
+    if (fitDesktop && field) {
+      dialog.style.maxHeight = 'none';
+      const needed = dialog.getBoundingClientRect().height;
+      const rect = field.getBoundingClientRect();
+      const viewport = document.documentElement.clientHeight;
+      const fitsBelow = viewport - rect.bottom - 20 >= needed;
+      const fitsAbove = rect.top - 20 >= needed;
+      if (!fitsBelow && !fitsAbove) window.scrollBy({ top: Math.max(0, Math.min(rect.top - 20, rect.bottom + 28 + needed - viewport)), behavior: 'instant' });
+      positionPanel();
+    }
     const dismissOutside = (event: Event) => {
       if (!modal && !dialog.parentElement?.contains(event.target as Node)) onDismiss();
     };

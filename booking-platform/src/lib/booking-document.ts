@@ -10,6 +10,8 @@ import {policyText} from './public-supplier-policy';
 import {hotelCancellationTimeline} from './hotel-cancellation-timeline';
 import {bookingStatusView,isBookingConfirmed,supplierTicketReferences} from './booking-status';
 import {bookingReceiptPrice} from './booking-price-breakdown';
+import {flightTicket,ticketNotes} from './flight-ticket';
+import {flightTicketPdf} from './flight-ticket-pdf';
 
 type Guest={roomIndex?:number;ti?:string;fN?:string;lN?:string;pt?:string};
 const guestName=(t:Guest)=>[t.ti,t.fN,t.lN].filter(Boolean).join(' ')||'Guest name not provided';
@@ -25,6 +27,30 @@ export async function bookingDocument(id:string){
  const guests=unseal(order.guests_encrypted,id);
  const travellers:Guest[]=guests.travellers??[];
  const quote=(await database().query('SELECT review,service_payload FROM supplier_quotes WHERE id=$1',[order.quote_id])).rows[0];
+ const filename=`${String(order.reference).replace(/[^A-Za-z0-9-]/g,'')}.pdf`;
+ const pdfHeaders={'Content-Type':'application/pdf','Content-Disposition':`attachment; filename="${filename}"`,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'};
+ // Flight bookings get the e-ticket layout, including cancelled and partly cancelled ones.
+ // Flight services, and bookings with replacement tickets, keep the record layout.
+ const reissued=!hotel&&(await database().query("SELECT 1 FROM orders WHERE parent_order_id=$1 AND service_kind='REISSUE' LIMIT 1",[id])).rowCount;
+ if(!hotel&&!order.service_kind&&!reissued){
+  const [records,pending,paid,refunds]=await Promise.all([
+   database().query("SELECT scope,refund_offer_minor::text,penalty_minor::text,supplier_amendment_id,COALESCE(last_checked_at,accepted_at,created_at) AS confirmed_at FROM cancellation_requests WHERE order_id=$1 AND status='CONFIRMED' ORDER BY created_at",[id]),
+   database().query("SELECT 1 FROM cancellation_requests WHERE order_id=$1 AND status NOT IN ('CONFIRMED','REJECTED') LIMIT 1",[id]),
+   database().query("SELECT COALESCE(sum(amount_minor),0)::text AS minor,count(*)::int AS n FROM payments WHERE order_id=$1 AND status='CAPTURED'",[id]),
+   database().query("SELECT r.status,r.amount_minor::text FROM refunds r JOIN payments p ON p.id=r.payment_id WHERE p.order_id=$1",[id]),
+  ]);
+  const minor=(value:string|null)=>value==null?null:Number(value);
+  const ticket=flightTicket({supplier,review:quote?.review,travellers,reference:order.reference,createdAt:order.created_at,criteria:order.itinerary_summary??{},status:order.status,cancellation:{
+   orderCancelled:cancelled,pending:Boolean(pending.rowCount),
+   paidMinor:paid.rows[0]?.n?Number(paid.rows[0].minor):null,
+   refunds:refunds.rows.map(r=>({status:String(r.status),amountMinor:Number(r.amount_minor)})),
+   records:records.rows.map(r=>({scope:r.scope??null,refundMinor:minor(r.refund_offer_minor),penaltyMinor:minor(r.penalty_minor),amendmentId:r.supplier_amendment_id??null,confirmedAt:r.confirmed_at??null})),
+  }});
+  if(ticket.journeys.some(journey=>journey.segments.length)){
+   const pdf=await flightTicketPdf(ticket,await getCompanyProfile(),ticketNotes(ticket));
+   return new Response(new Uint8Array(pdf),{headers:pdfHeaders});
+  }
+ }
  const option=hotelObject(hotelObject(quote?.review).option);
  const rate=hotelRateContent(option.inclusions,option.bookingNotes);
  const {passengers}=supplierConfirmation(supplier);

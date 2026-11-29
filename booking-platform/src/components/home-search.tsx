@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import {unresolvedDestinationNotice} from '@/lib/destination-field';
-import Image from "next/image";
+import {HeroCollage, HorizonContours, SpotArt} from "./horizon-art";
 import Form from "next/form";
 import { HomePackages } from "./home-packages";
 import "@/app/home-packages.css";
@@ -53,11 +53,11 @@ type SearchDraft = {
 const cities: Record<string,string> = { HYD:"Hyderabad", DEL:"New Delhi", BOM:"Mumbai", GOI:"Goa", DXB:"Dubai", BLR:"Bengaluru" };
 const popularPairs = [["HYD","DEL"], ["DEL","BOM"], ["BOM","GOI"], ["HYD","DXB"], ["DEL","BLR"], ["BLR","HYD"]];
 const homePerks = [
-  { title: "Review before you book", photo: "hold", image: "/travel/paris-evening.webp", href: "/pricing-transparency", detail: "Check the price, baggage and fare conditions before paying." },
-  { title: "Flight + Hotel", photo: "package", image: "/travel/goa.jpg", href: "/packages", detail: "Ask our travel desk to put your flights and stay together in one itinerary." },
-  { title: "Tours & Activities", photo: "tours", image: "/travel/bali.jpg", href: "/contact?topic=activity#office-enquiry", detail: "Ask about activities and tickets for your destination." },
-  { title: "Real travel experts", photo: "experts", image: "/travel/dubai.jpg", href: "/customer-support", detail: "Call the travel desk or send a support request for help with your trip." },
-];
+  { title: "Review before you book", photo: "hold", href: "/pricing-transparency", detail: "Check the price, baggage and fare conditions before paying." },
+  { title: "Flight + Hotel", photo: "package", href: "/packages", detail: "Ask our travel desk to put your flights and stay together in one itinerary." },
+  { title: "Tours & Activities", photo: "tours", href: "/contact?topic=activity#office-enquiry", detail: "Ask about activities and tickets for your destination." },
+  { title: "Real travel experts", photo: "experts", href: "/customer-support", detail: "Call the travel desk or send a support request for help with your trip." },
+] as const;
 function shiftDate(value: string, days: number) {
   return new Date(Date.parse(`${value}T00:00:00Z`) + days * 86400000).toISOString().slice(0, 10);
 }
@@ -304,15 +304,20 @@ export default function HomeSearch({ children, offers, guides, startingProduct }
     {destinations.map(hub => <button key={hub.slug} type="button" aria-label={hub.name} aria-pressed={featured === hub} onClick={() => setFeatured(hub)}>{hub.name} <span>({hub.airports})</span></button>)}
     {featured && <Link href={`/book?${featuredStay}`}>Find stays in {featured.name.replace(/^The /,"the ")} <TravelIcon name="arrow" size={14}/></Link>}
   </div>;
-  return <div className="trip-home stitch-home travel-atlas-home destina-home">
+  return <div className="trip-home stitch-home travel-atlas-home destina-home hz-home">
     <TravelHeader active={product === "FLIGHT" ? "flights" : "hotels"} onProductChange={openSearch} />
     <HomeServiceRail/>
     <main id="main-content">
-      <section className="destina-home-hero" aria-labelledby="home-title">
-        <Image src="/travel/maldives.jpg" alt="" fill preload sizes="100vw" />
-        <div className="destina-home-heading">
-          <h1 id="home-title">Travel Made Simple</h1>
-          <ul><li><StitchSymbol name="check_circle" size={16}/>Compare flights and stays</li><li><StitchSymbol name="check_circle" size={16}/>Expert travel support</li><li><StitchSymbol name="check_circle" size={16}/>Clear prices before booking</li></ul>
+      <section className="hz-hero" aria-labelledby="home-title">
+        <HorizonContours className="hz-hero-contours"/>
+        <div className="hz-hero-inner">
+          <div className="hz-hero-copy">
+            <p className="hz-eyebrow"><span aria-hidden="true"/>Flights · Stays · Holidays</p>
+            <h1 id="home-title">Where to <em>next?</em></h1>
+            <p className="hz-hero-lede">Compare flights and hotels, see the full price before you pay, and talk to our Secunderabad travel desk whenever you need a hand.</p>
+            <ul className="hz-hero-proof"><li><StitchSymbol name="check_circle" size={18}/>Compare flights and stays</li><li><StitchSymbol name="check_circle" size={18}/>Expert travel support</li><li><StitchSymbol name="check_circle" size={18}/>Clear prices before booking</li></ul>
+          </div>
+          <HeroCollage/>
         </div>
       </section>
 
@@ -363,7 +368,7 @@ export default function HomeSearch({ children, offers, guides, startingProduct }
 
       <section className="destina-home-tiles stitch-home-wrap" aria-label="Travel smarter with Max Travel">
         <div className="destina-home-perks">{homePerks.map(perk => <Link href={perk.href} key={perk.photo}>
-          <Image src={perk.image} alt="" width={560} height={420} sizes="(max-width: 900px) 50vw, 282px"/>
+          <SpotArt name={perk.photo}/>
           <div><h3>{perk.title}</h3><p>{perk.detail}</p></div>
         </Link>)}</div>
       </section>

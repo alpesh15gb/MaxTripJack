@@ -2,13 +2,13 @@ import {test,expect,capture,expectNoHorizontalOverflow,openFlightSearch,continue
 
 test('the booking planner and destination cards keep searches accessible',async({page,provider},testInfo)=>{
   await page.goto('/');
-  await expect(page.getByRole('heading',{level:1})).toHaveText('Travel Made Simple');
+  await expect(page.getByRole('heading',{level:1})).toHaveText('Where to next?');
   const planner=page.getByRole('region',{name:'Plan your trip'});
   await expect(planner.getByRole('button',{name:'Hotels',exact:true})).toHaveAttribute('aria-pressed','true');
   await expect(planner).toHaveCSS('background-color','rgb(255, 255, 255)');
   await planner.getByRole('button',{name:'Flights',exact:true}).click();
   const submit=planner.getByRole('button',{name:'Search flights',exact:true});
-  await expect(submit).toHaveCSS('background-color','rgb(169, 73, 36)');
+  await expect(submit).toHaveCSS('background-color','rgb(204, 67, 24)');
   expect((await submit.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   if((page.viewportSize()?.width??1440)<=700)await page.getByText('Travel planning guides and directories',{exact:true}).click();
   const hubs=page.getByRole('group',{name:'Preview a destination'});

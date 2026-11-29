@@ -5,7 +5,7 @@ import {maxAiGatewayConfiguration} from '@/lib/max-ai-provider';
 import {conversationConfigured} from '@/lib/max-ai-conversation';
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { DM_Sans, Geist, Geist_Mono, Instrument_Serif, Plus_Jakarta_Sans } from "next/font/google";
+import { Bricolage_Grotesque, DM_Sans, Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import { SITE_NAME, SITE_ORIGIN, siteRobots } from "@/lib/seo";
 import "./globals.css";
 import "./refinement.css";
@@ -40,8 +40,9 @@ import "./flight-price-alerts.css";
 import "./destina-flight-review.css";
 import "./brand-blue.css";
 import "./screen-fixes.css";
+import "./horizon.css";
 
-const bookingDisplay = Plus_Jakarta_Sans({ variable: "--font-stitch-display", subsets: ["latin"], display: "swap" });
+const bookingDisplay = Bricolage_Grotesque({ variable: "--font-stitch-display", subsets: ["latin"], display: "swap" });
 const bookingBody = DM_Sans({ variable: "--font-stitch-body", subsets: ["latin"], display: "swap" });
 
 const geistSans = Geist({

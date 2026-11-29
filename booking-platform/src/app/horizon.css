@@ -1,0 +1,370 @@
+/* ==========================================================================
+   Max Travel "Horizon" identity (loaded last).
+   Marine ink, lagoon teal and marigold on warm sand, with Bricolage Grotesque
+   display type. Replaces the earlier navy/orange reference look.
+   ========================================================================== */
+
+/* --- Tokens: re-point the shared brand variables ------------------------- */
+body.stitch-theme {
+  --hz-ink: #0b2236;
+  --hz-ink-soft: #3c5266;
+  --hz-marine: #0b2236;
+  --hz-marine-2: #0f3047;
+  --hz-teal: #0a6b73;
+  --hz-teal-deep: #075158;
+  --hz-lagoon: #19a7a6;
+  --hz-foam: #dff3f1;
+  --hz-sun: #f6b443;
+  --hz-sun-soft: #fdf0d5;
+  --hz-coral: #cc4318;
+  --hz-coral-deep: #a8350f;
+  --hz-sand: #f8f5ef;
+  --hz-line: #e6dfd3;
+  --hz-card: #ffffff;
+  --hz-radius: 20px;
+  --hz-shadow: 0 1px 2px rgb(11 34 54 / 6%), 0 12px 32px -12px rgb(11 34 54 / 18%);
+  --hz-shadow-lift: 0 2px 4px rgb(11 34 54 / 6%), 0 24px 48px -16px rgb(11 34 54 / 28%);
+  --hz-display: var(--font-stitch-display), "Bricolage Grotesque", system-ui, sans-serif;
+
+  --atlas-pine: var(--hz-marine);
+  --atlas-ink: var(--hz-ink);
+  --atlas-muted: #4f6273;
+  --atlas-line: var(--hz-line);
+  --atlas-orange: var(--hz-coral);
+  --brand-midnight: var(--hz-marine);
+  --brand-slate: var(--hz-marine-2);
+  --brand-ink: var(--hz-ink);
+  --brand-action: var(--hz-teal);
+  --brand-gold-ink: var(--hz-teal);
+  --brand-muted: #4f6273;
+  --brand-line: var(--hz-line);
+  --brand-sand: #efe9de;
+  --brand-tint: var(--hz-foam);
+  --brand-page: var(--hz-sand);
+  --brand-gold: var(--hz-sun);
+  --brand-light-gold: var(--hz-sun-soft);
+  --brand-night-sheen: linear-gradient(120deg, var(--hz-marine), var(--hz-marine-2) 60%, #0d4650);
+  --brand-paper-sheen: linear-gradient(150deg, #fff, #fbf8f2);
+  --brand-sand-sheen: linear-gradient(125deg, #faf7f1, #f1ebe0);
+  --brand-shadow: var(--hz-shadow);
+  --travel-display: var(--hz-display);
+}
+body.stitch-theme .revamp-journey {
+  --journey-pine: var(--hz-marine);
+  --journey-cream: var(--hz-sand);
+  --journey-sage: var(--hz-foam);
+  --journey-line: var(--hz-line);
+  --journey-warm: #f4efe6;
+  --brand-midnight: var(--hz-marine);
+  --brand-slate: var(--hz-marine-2);
+  --brand-gold-ink: var(--hz-teal);
+  --journey-action: var(--hz-coral);
+  --journey-action-hover: var(--hz-coral-deep);
+}
+body.stitch-theme .revamp-journey:not(.booking-workflow):not(:has(.booking-workflow)) { --journey-action: var(--hz-teal); --journey-action-hover: var(--hz-teal-deep); }
+html body .revamp-discovery { --discovery-orange: var(--hz-teal); --public-link: var(--hz-teal); }
+body.stitch-theme:has(main.revamp-journey) { background: var(--hz-sand); }
+
+/* Display type everywhere headings appear. */
+body.stitch-theme :is(h1, h2) { font-family: var(--hz-display); font-optical-sizing: auto; }
+body.stitch-theme :focus-visible { outline-color: var(--hz-teal); }
+
+/* --- Header -------------------------------------------------------------- */
+body.stitch-theme .travel-navigation {
+  border-bottom: 1px solid rgb(11 34 54 / 8%);
+  background: rgb(255 255 255 / 86%);
+  backdrop-filter: saturate(1.6) blur(14px);
+  -webkit-backdrop-filter: saturate(1.6) blur(14px);
+}
+body.stitch-theme .travel-navigation details > summary { border-radius: 999px; font-weight: 600; color: var(--hz-ink); }
+body.stitch-theme .travel-navigation details > summary:hover,
+body.stitch-theme .travel-navigation details[open] > summary { background: var(--hz-foam); color: var(--hz-teal-deep); }
+body.stitch-theme .travel-navigation .travel-navigation-account { border: 0; background: var(--hz-ink); color: #fff; box-shadow: 0 6px 16px -8px rgb(11 34 54 / 60%); }
+body.stitch-theme .travel-navigation .travel-navigation-account:hover { background: var(--hz-teal); color: #fff; }
+body.stitch-theme .travel-navigation-menu { border: 1px solid var(--hz-line); border-radius: 18px; box-shadow: var(--hz-shadow-lift); padding: 8px; }
+body.stitch-theme .travel-navigation-menu :is(a, button) { border-radius: 12px; }
+body.stitch-theme .travel-navigation-menu :is(a, button):hover { background: var(--hz-foam); color: var(--hz-teal-deep); }
+@media (max-width: 900px) {
+  body.stitch-theme .travel-navigation .travel-navigation-account { background: var(--hz-ink); color: #fff; border: 0; }
+  body.stitch-theme .travel-navigation .travel-navigation-currency summary { border-color: var(--hz-line); }
+}
+
+/* --- Home canvas --------------------------------------------------------- */
+body .trip-home.stitch-home.hz-home { --s-width: 1200px; --planner-line: var(--hz-line); background: var(--hz-sand); }
+
+/* Floating service rail. */
+body .trip-home.stitch-home.hz-home { display: block; }
+.hz-home .home-service-rail { position: fixed; left: 14px; top: 50%; z-index: 30; transform: translateY(-50%); margin: 0; padding: 8px; gap: 4px; border: 1px solid var(--hz-line); border-radius: 999px; background: #fff; box-shadow: var(--hz-shadow); min-height: 0; }
+.hz-home .home-service-rail :is(a, button) { width: 40px; min-height: 40px; border-radius: 50%; background: transparent; color: var(--hz-ink-soft); transition: background .2s, color .2s; }
+.hz-home .home-service-rail :is(a, button):is(:hover, [aria-current]) { background: var(--hz-foam); color: var(--hz-teal-deep); }
+.hz-home .home-service-rail hr { border-color: var(--hz-line); margin: 4px 6px; }
+
+/* --- Hero ---------------------------------------------------------------- */
+.hz-hero { position: relative; isolation: isolate; overflow: hidden; padding: 56px 0 120px; background:
+  radial-gradient(60% 80% at 85% 10%, rgb(246 180 67 / 26%), transparent 60%),
+  radial-gradient(50% 70% at 5% 90%, rgb(25 167 166 / 18%), transparent 60%),
+  linear-gradient(180deg, #fbf7ef, var(--hz-sand)); }
+.hz-hero-contours { position: absolute; inset: auto 0 0; z-index: -1; width: 100%; height: 70%; color: var(--hz-teal); opacity: .09; }
+.hz-hero-inner { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); align-items: center; gap: 40px; width: min(var(--s-width), calc(100% - 2 * var(--s-gutter))); margin-inline: auto; }
+.hz-eyebrow { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 18px; padding: 7px 14px 7px 8px; border: 1px solid rgb(10 107 115 / 18%); border-radius: 999px; background: rgb(255 255 255 / 70%); color: var(--hz-teal-deep); font: 700 13px/1 var(--font-stitch-body), sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+.hz-eyebrow > span { width: 22px; height: 22px; border-radius: 50%; background: conic-gradient(from 200deg, var(--hz-sun), var(--hz-coral), var(--hz-lagoon), var(--hz-sun)); }
+.hz-hero h1 { margin: 0; color: var(--hz-ink); font: 750 clamp(44px, 6.2vw, 84px)/.98 var(--hz-display); letter-spacing: -.045em; }
+.hz-hero h1 em { position: relative; font-style: normal; color: var(--hz-teal); white-space: nowrap; }
+.hz-hero h1 em::after { content: ""; position: absolute; left: 2%; right: 4%; bottom: .04em; z-index: -1; height: .22em; border-radius: 999px; background: var(--hz-sun); opacity: .75; }
+.hz-hero-lede { max-width: 520px; margin: 22px 0 0; color: var(--hz-ink-soft); font-size: 18px; line-height: 1.6; }
+.hz-hero-proof { display: flex; flex-wrap: wrap; gap: 10px; margin: 26px 0 0; padding: 0; list-style: none; }
+.hz-hero-proof li { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px 8px 10px; border-radius: 999px; background: #fff; box-shadow: 0 1px 0 rgb(11 34 54 / 6%), 0 6px 16px -10px rgb(11 34 54 / 30%); color: var(--hz-ink); font-size: 14px; font-weight: 650; }
+.hz-hero-proof .stitch-symbol { color: var(--hz-teal); }
+
+/* Collage */
+.hz-hero-art { position: relative; justify-self: center; width: min(100%, 540px); aspect-ratio: 600 / 520; }
+.hz-hero-sky { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.hz-flight-path { animation: hz-dash 18s linear infinite; }
+@keyframes hz-dash { to { stroke-dashoffset: -280; } }
+.hz-arch { position: absolute; left: 22%; top: 8%; width: 46%; height: 82%; overflow: hidden; border: 6px solid #fff; border-radius: 999px 999px 28px 28px; box-shadow: var(--hz-shadow-lift); }
+.hz-arch img, .hz-orb img { object-fit: cover; }
+.hz-orb { position: absolute; right: 2%; top: 44%; width: 30%; aspect-ratio: 1; overflow: hidden; border: 6px solid #fff; border-radius: 50%; box-shadow: var(--hz-shadow-lift); }
+.hz-ticket { position: absolute; left: 0; bottom: 10%; display: grid; gap: 4px; width: 46%; min-width: 190px; padding: 14px 16px 12px; border-radius: 18px; background: #fff; box-shadow: var(--hz-shadow-lift); color: var(--hz-ink); transform: rotate(-4deg); animation: hz-float 7s ease-in-out infinite; }
+.hz-ticket::before, .hz-ticket::after { content: ""; position: absolute; top: 58%; width: 16px; height: 16px; border-radius: 50%; background: var(--hz-sand); }
+.hz-ticket::before { left: -8px; } .hz-ticket::after { right: -8px; }
+.hz-ticket-label { color: var(--hz-teal); font: 750 10px/1 var(--font-stitch-body), sans-serif; letter-spacing: .14em; text-transform: uppercase; }
+.hz-ticket-route { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 750 26px/1.1 var(--hz-display); letter-spacing: -.02em; }
+.hz-ticket-route svg { flex: 1; height: 12px; color: var(--hz-coral); }
+.hz-ticket-cities { display: flex; justify-content: space-between; color: #5d7182; font-size: 12px; }
+.hz-ticket-barcode { height: 22px; margin-top: 8px; border-top: 1px dashed var(--hz-line); background: repeating-linear-gradient(90deg, var(--hz-ink) 0 2px, transparent 2px 4px, var(--hz-ink) 4px 5px, transparent 5px 8px); background-clip: content-box; padding-top: 8px; opacity: .8; }
+.hz-chip { position: absolute; right: 0; top: 8%; display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 999px; background: #fff; box-shadow: var(--hz-shadow-lift); color: var(--hz-ink); font-size: 13px; font-weight: 700; white-space: nowrap; animation: hz-float 8s ease-in-out -3s infinite; }
+.hz-chip svg { width: 20px; height: 20px; }
+@keyframes hz-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
+@media (prefers-reduced-motion: reduce) { .hz-flight-path, .hz-ticket, .hz-chip { animation: none; } }
+
+/* --- Search card --------------------------------------------------------- */
+body .trip-home.hz-home .home-search-card { position: relative; width: min(var(--s-width), calc(100% - 2 * var(--s-gutter))); margin: -84px auto 0; padding: 10px 28px 20px; border: 1px solid rgb(11 34 54 / 7%); border-radius: 28px; background: #fff; box-shadow: var(--hz-shadow-lift); }
+.hz-home #trip-search .home-product-tabs { justify-content: flex-start; gap: 6px; width: fit-content; margin: 8px 0 4px; padding: 5px; border-radius: 999px; background: var(--hz-sand); }
+.hz-home #trip-search .home-product-tabs button { flex-direction: row; gap: 8px; min-height: 46px; padding: 8px 18px; border-radius: 999px; color: var(--hz-ink-soft); font: 700 14px/1 var(--font-stitch-body), sans-serif; transition: background .2s, color .2s, box-shadow .2s; }
+.hz-home #trip-search .home-product-tabs button > :is(svg, .stitch-symbol) { width: 22px; height: 22px; font-size: 22px !important; color: currentColor; }
+.hz-home #trip-search .home-product-tabs button:hover { background: rgb(255 255 255 / 70%); color: var(--hz-ink); }
+.hz-home #trip-search .home-product-tabs button[aria-pressed="true"] { background: var(--hz-ink); color: #fff; box-shadow: 0 8px 18px -10px rgb(11 34 54 / 70%); }
+.hz-home .home-product-tabs button[aria-pressed="true"]::after { display: none; }
+.hz-home #trip-search .home-test-badge { margin: 10px 0 0; }
+.hz-home #trip-search .home-search-options :is(label, .stitch-multicity) { border-color: var(--hz-line); font-weight: 600; }
+.hz-home #trip-search .home-search-options label:has(:checked) { border-color: var(--hz-teal); background: var(--hz-foam); color: var(--hz-teal-deep); }
+.hz-home #trip-search .home-search-fields { border: 1.5px solid var(--hz-line); border-radius: 18px; background: #fff; overflow: visible; }
+.hz-home #trip-search .home-search-fields .home-search-input { border-right-color: var(--hz-line); background: transparent; transition: background .15s; }
+.hz-home #trip-search .home-search-fields .home-search-input:first-child { border-radius: 16px 0 0 16px; }
+.hz-home #trip-search .home-search-fields .home-search-input:focus-within,
+.hz-home #trip-search .home-search-fields .home-search-input:hover { background: #f7fbfa; }
+.hz-home .home-search-input > svg, .hz-home .stitch-picker-caption .stitch-symbol { color: var(--hz-teal); }
+.hz-home #trip-search .home-swap { color: var(--hz-teal); }
+.hz-home #trip-search .home-swap::before { border-color: var(--hz-line); box-shadow: var(--hz-shadow); }
+.hz-home #trip-search .home-search-submit { margin: 6px; border-radius: 14px; background: var(--hz-coral); color: #fff; font: 750 16px/1 var(--font-stitch-body), sans-serif; box-shadow: 0 10px 20px -10px rgb(204 67 24 / 80%); transition: background .2s, transform .2s; }
+.hz-home #trip-search .home-search-submit:hover { background: var(--hz-coral-deep); transform: translateY(-1px); }
+.hz-home #trip-search .home-search-submit.is-quote-request { background: var(--hz-teal); box-shadow: 0 10px 20px -10px rgb(10 107 115 / 80%); }
+.hz-home #trip-search .home-search-submit.is-quote-request:hover { background: var(--hz-teal-deep); }
+.hz-home .destina-search-footer a, .hz-home .destina-search-footer button { color: var(--hz-teal); font-weight: 650; }
+
+/* Confidence strip */
+body .trip-home.hz-home .home-confidence { width: min(var(--s-width), calc(100% - 2 * var(--s-gutter))); margin: 28px auto 8px; gap: 14px; }
+body .trip-home.hz-home .home-confidence > div { gap: 12px; padding: 14px 18px; border: 1px solid var(--hz-line); border-radius: 16px; background: rgb(255 255 255 / 70%); }
+.hz-home .home-confidence i { display: grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 12px; background: var(--hz-foam); color: var(--hz-teal); }
+
+/* --- Section rhythm ------------------------------------------------------ */
+.hz-home :is(.stitch-home-wrap) { width: min(var(--s-width), calc(100% - 2 * var(--s-gutter))); }
+.hz-home .stitch-section-title { align-items: flex-end; margin-bottom: 24px; }
+.hz-home .stitch-section-title h2, .hz-home .stitch-package-intro h2, .hz-home .destina-home-why h2, .hz-home .destina-home-faq h2, .hz-home .destina-home-about h2, .hz-home .destina-home-help h2 { color: var(--hz-ink); font: 750 clamp(26px, 3vw, 38px)/1.1 var(--hz-display); letter-spacing: -.035em; }
+.hz-home .stitch-section-title h2::before { content: ""; display: block; width: 36px; height: 5px; margin-bottom: 14px; border-radius: 999px; background: linear-gradient(90deg, var(--hz-sun), var(--hz-coral)); }
+.hz-home .stitch-section-title p { color: #5d7182; font-size: 16px; }
+.hz-home .stitch-section-title > a { display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px; border: 1px solid var(--hz-line); border-radius: 999px; background: #fff; color: var(--hz-ink); font-weight: 700; text-decoration: none; transition: border-color .2s, background .2s; }
+.hz-home .stitch-section-title > a:hover { border-color: var(--hz-teal); background: var(--hz-foam); color: var(--hz-teal-deep); }
+.hz-home .destina-home-routes, .hz-home .destina-home-tiles, .hz-home .stitch-discover, .hz-home .destina-home-deals { margin-block: 64px; }
+
+/* Service tiles with spot illustrations */
+.hz-home .destina-home-perks { gap: 18px; }
+.hz-home .destina-home-perks a { position: relative; display: grid; grid-template-rows: auto 1fr; border: 1px solid var(--hz-line); border-radius: var(--hz-radius); background: #fff; transition: transform .25s, box-shadow .25s, border-color .25s; }
+.hz-home .destina-home-perks a:hover { transform: translateY(-4px); border-color: transparent; box-shadow: var(--hz-shadow-lift); }
+.hz-home .destina-home-perks a:nth-child(1) .hz-spot { background: #fdf3e1; }
+.hz-home .destina-home-perks a:nth-child(2) .hz-spot { background: #e5f4f3; }
+.hz-home .destina-home-perks a:nth-child(3) .hz-spot { background: #fde9e1; }
+.hz-home .destina-home-perks a:nth-child(4) .hz-spot { background: #e8eef5; }
+.hz-spot { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; }
+.hz-home .destina-home-perks a > div { padding: 18px 20px 22px; }
+.hz-home .destina-home-perks h3 { font: 700 18px/1.25 var(--hz-display); letter-spacing: -.02em; }
+.hz-home .destina-home-perks p { font-size: 14px; color: #5d7182; }
+
+/* Destinations: editorial bento */
+.hz-home .atlas-destination-filters { gap: 8px; margin-bottom: 22px; }
+.hz-home .atlas-destination-filters button { min-height: 40px; padding: 8px 16px; border: 1px solid var(--hz-line); border-radius: 999px; background: #fff; color: var(--hz-ink); font-weight: 650; transition: all .2s; }
+.hz-home .atlas-destination-filters button:hover { border-color: var(--hz-teal); }
+.hz-home .atlas-destination-filters button[aria-pressed="true"] { border-color: var(--hz-ink); background: var(--hz-ink); color: #fff; }
+.hz-home .stitch-destinations { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 240px; gap: 18px; }
+.hz-home .stitch-destinations .stitch-getaway { aspect-ratio: auto; height: 100%; border-radius: 24px; overflow: hidden; isolation: isolate; box-shadow: var(--hz-shadow); }
+.hz-home .stitch-destinations .stitch-getaway:first-child { grid-column: span 2; grid-row: span 2; }
+.hz-home .stitch-getaway .stitch-getaway-photo { transition: transform .6s cubic-bezier(.2, .7, .2, 1); }
+.hz-home .stitch-getaway:hover .stitch-getaway-photo { transform: scale(1.06); }
+.hz-home .stitch-getaway::after { background: linear-gradient(180deg, transparent 40%, rgb(11 34 54 / 55%) 75%, rgb(11 34 54 / 88%)); }
+.hz-home .stitch-getaway > div { position: relative; z-index: 1; display: grid; gap: 2px; width: 100%; padding: 20px 64px 20px 22px; }
+.hz-home .stitch-getaway > div::after { content: ""; position: absolute; right: 18px; bottom: 20px; width: 40px; height: 40px; border-radius: 50%; background: rgb(255 255 255 / 92%) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b2236' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 17 17 7M9 7h8v8'/%3E%3C/svg%3E") center / 18px no-repeat; transition: transform .25s; }
+.hz-home .stitch-getaway:hover > div::after { transform: rotate(45deg); }
+.hz-home .stitch-getaway h3 { font: 700 22px/1.1 var(--hz-display); letter-spacing: -.02em; }
+.hz-home .stitch-destinations .stitch-getaway:first-child h3 { font-size: 34px; }
+.hz-home .stitch-getaway p { font-size: 14px; opacity: .9; }
+.hz-home .stitch-hubs { gap: 8px; }
+.hz-home .stitch-hubs button { border-radius: 999px; }
+.hz-home .stitch-hubs button[aria-pressed="true"] { background: var(--hz-foam); color: var(--hz-teal-deep); }
+
+/* Route and city links */
+.hz-home .destina-route-options { gap: 12px; }
+.hz-home .destina-route-options :is(button, a) { min-height: 58px; padding: 10px 16px; border: 1px solid var(--hz-line); border-radius: 16px; background: #fff; color: var(--hz-ink); font-weight: 650; transition: transform .2s, box-shadow .2s, border-color .2s; }
+.hz-home .destina-route-options :is(button, a) > .stitch-symbol:first-child { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--hz-foam); color: var(--hz-teal); }
+.hz-home .destina-route-options :is(button, a):hover { transform: translateY(-2px); border-color: transparent; box-shadow: var(--hz-shadow); }
+.hz-home .destina-route-options :is(button, a) > :last-child { color: var(--hz-coral); }
+
+/* Deals */
+.hz-home .destina-deal-grid { gap: 14px; }
+.hz-home .destina-deal-grid a { gap: 6px; padding: 18px 20px; border: 1px solid var(--hz-line); border-radius: 18px; transition: transform .2s, box-shadow .2s; }
+.hz-home .destina-deal-grid a:hover { transform: translateY(-2px); border-color: transparent; box-shadow: var(--hz-shadow-lift); }
+.hz-home .destina-deal-price { color: var(--hz-teal-deep); font-family: var(--hz-display); font-size: 22px; }
+
+/* Packages and why-book panels: dark marine with contours */
+.hz-home :is(.stitch-packages, .home-packages, .stitch-package-panel) { border-radius: 28px; }
+.hz-home .destina-home-why { position: relative; isolation: isolate; overflow: hidden; margin-block: 72px; padding: 56px 48px; border-radius: 32px; background: var(--brand-night-sheen); color: #fff; text-align: left; }
+.hz-home .destina-home-why::before { content: ""; position: absolute; right: -120px; top: -160px; z-index: -1; width: 420px; height: 420px; border-radius: 50%; background: radial-gradient(circle, rgb(246 180 67 / 38%), transparent 65%); }
+.hz-home .destina-home-why h2 { max-width: 560px; margin-bottom: 32px; color: #fff; }
+.hz-home .destina-home-why ul { gap: 16px; }
+.hz-home .destina-home-why li { justify-items: start; gap: 10px; padding: 22px; border: 1px solid rgb(255 255 255 / 12%); border-radius: 20px; background: rgb(255 255 255 / 6%); }
+.hz-home .destina-home-why i { width: 48px; height: 48px; border-radius: 14px; background: var(--hz-sun); color: var(--hz-ink); }
+.hz-home .destina-home-why strong { color: #fff; font: 700 18px/1.25 var(--hz-display); }
+.hz-home .destina-home-why p { color: rgb(255 255 255 / 74%); font-size: 14px; line-height: 1.55; }
+
+/* FAQ */
+.hz-home .destina-home-faq { margin-block: 72px; }
+.hz-home .destina-faq-list details { margin-bottom: 10px; padding: 4px 20px; border: 1px solid var(--hz-line); border-radius: 16px; background: #fff; transition: box-shadow .2s; }
+.hz-home .destina-faq-list details[open] { box-shadow: var(--hz-shadow); border-color: transparent; }
+.hz-home .destina-faq-list summary { font-weight: 700; color: var(--hz-ink); }
+.hz-home .destina-faq-list summary .stitch-symbol { color: var(--hz-teal); }
+.hz-home .destina-faq-link { display: inline-flex; margin-top: 18px; padding: 12px 20px; border-radius: 999px; background: var(--hz-ink); color: #fff; font-weight: 700; text-decoration: none; }
+.hz-home .destina-faq-link:hover { background: var(--hz-teal); }
+
+/* About */
+.hz-home .destina-home-about { margin-block: 56px 72px; padding: 40px; border: 1px solid var(--hz-line); border-radius: 28px; background: #fff; }
+
+/* Support band */
+.hz-home .destina-home-help { position: relative; overflow: hidden; padding: 64px 0; background: linear-gradient(120deg, #e6f4f2, #fbf1de); }
+.hz-home .destina-help-actions a:first-child { background: var(--hz-ink); border-radius: 999px; padding-inline: 20px; }
+.hz-home .destina-help-actions a:first-child:hover { background: var(--hz-teal); }
+.hz-home .destina-help-actions a { color: var(--hz-teal-deep); }
+
+/* --- Footer -------------------------------------------------------------- */
+html body .travel-footer.destina-footer { border-top: 0; background: #fff; }
+html body .travel-footer.destina-footer::before { content: ""; display: block; height: 6px; background: linear-gradient(90deg, var(--hz-teal), var(--hz-lagoon) 35%, var(--hz-sun) 70%, var(--hz-coral)); }
+.destina-footer .destina-footer-brand, .destina-footer .destina-footer-directory, .destina-footer .destina-footer-base { border-color: var(--hz-line); }
+.destina-footer .destina-footer-locale { border: 1px solid var(--hz-line); background: var(--hz-sand); }
+.destina-footer .destina-footer-socials a { border: 1px solid var(--hz-line); background: var(--hz-sand); transition: background .2s, color .2s; }
+.destina-footer .destina-footer-socials a:hover { background: var(--hz-ink); color: #fff; }
+.destina-footer .destina-footer-directory h2 { color: var(--hz-teal-deep); font-family: var(--font-stitch-body), sans-serif; letter-spacing: .08em; }
+html body .destina-footer .destina-footer-directory a:hover { color: var(--hz-teal); }
+.destina-footer .destina-footer-directory .destina-footer-call { border-color: var(--hz-line); border-radius: 14px; background: var(--hz-sand); }
+.destina-footer .destina-footer-base { background: var(--hz-sand); }
+
+/* --- Shared surfaces outside the home page ------------------------------- */
+body.stitch-theme .revamp-journey :is(.primary, button.primary) { border-radius: 12px; }
+body.stitch-theme .revamp-discovery :is(h1, h2) { letter-spacing: -.03em; }
+
+/* --- Responsive ---------------------------------------------------------- */
+@media (max-width: 1340px) { .hz-home .home-service-rail { display: none; } }
+@media (max-width: 1050px) {
+  .hz-hero-inner { grid-template-columns: minmax(0, 1fr) minmax(0, .8fr); gap: 24px; }
+  .hz-home .destina-home-why ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .hz-hero { padding: 32px 0 104px; }
+  .hz-hero-inner { grid-template-columns: minmax(0, 1fr); text-align: left; }
+  .hz-hero-art { width: min(100%, 420px); margin-top: 8px; }
+  .hz-home .stitch-destinations { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 200px; }
+  .hz-home .stitch-destinations .stitch-getaway:first-child { grid-column: 1 / -1; grid-row: span 1; }
+  .hz-home .destina-home-why { padding: 40px 24px; border-radius: 24px; }
+}
+@media (max-width: 800px) {
+  .hz-hero { padding: 24px 0 92px; }
+  .hz-eyebrow { margin-bottom: 14px; font-size: 11px; }
+  .hz-hero h1 { font-size: clamp(40px, 12vw, 56px); }
+  .hz-hero-lede { margin-top: 14px; font-size: 16px; }
+  .hz-hero-proof { gap: 6px; margin-top: 18px; }
+  .hz-hero-proof li { padding: 6px 11px 6px 8px; font-size: 12.5px; }
+  .hz-hero-art { width: min(100%, 360px); }
+  .hz-ticket { min-width: 150px; padding: 10px 12px; }
+  .hz-ticket-route { font-size: 20px; }
+  .hz-chip { font-size: 11.5px; padding: 8px 11px; }
+  body .trip-home.hz-home .home-search-card { margin-top: -72px; padding: 8px 14px 16px; border-radius: 22px; }
+  .hz-home #trip-search .home-product-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; gap: 3px; border-radius: 18px; }
+  .hz-home #trip-search .home-product-tabs button { flex-direction: column; justify-content: center; gap: 5px; min-height: 64px; padding: 8px 2px; border-radius: 14px; font-size: 11.5px; line-height: 1.15; text-align: center; white-space: normal; }
+  .hz-home #trip-search .home-search-fields:is(.home-search-fields) { border: 0; }
+  .hz-home #trip-search .home-search-fields .home-search-input { border: 1.5px solid var(--hz-line); border-radius: 14px; }
+  .hz-home #trip-search .home-search-fields .home-search-input:first-child { border-radius: 14px; }
+  .hz-home .destina-search-dates { border: 1.5px solid var(--hz-line); border-radius: 14px; }
+  .hz-home #trip-search .home-search-fields .destina-search-dates .home-search-input { border: 0; }
+  .hz-home #trip-search .home-search-submit { margin: 0; }
+  .hz-home .destina-home-routes, .hz-home .destina-home-tiles, .hz-home .stitch-discover, .hz-home .destina-home-deals { margin-block: 44px; }
+  .hz-home .stitch-section-title { align-items: flex-start; }
+  .hz-home .stitch-section-title > a { padding: 8px 12px; font-size: 13px; }
+  .hz-home .destina-home-perks a > div { padding: 14px; }
+  .hz-home .destina-home-perks h3 { font-size: 16px; }
+  .hz-home .stitch-destinations { grid-auto-rows: 170px; gap: 10px; }
+  .hz-home .stitch-getaway > div { padding: 14px 54px 14px 14px; }
+  .hz-home .stitch-getaway > div::after { right: 12px; bottom: 14px; width: 34px; height: 34px; }
+  .hz-home .stitch-getaway h3 { font-size: 18px; }
+  .hz-home .stitch-destinations .stitch-getaway:first-child h3 { font-size: 26px; }
+  .hz-home .destina-route-options :is(button, a) { min-height: 52px; padding: 8px 10px; font-size: 13px; }
+  .hz-home .destina-route-options :is(button, a) > .stitch-symbol:first-child { width: 28px; height: 28px; }
+  .hz-home .destina-home-why { margin-block: 48px; padding: 32px 18px; }
+  .hz-home .destina-home-why ul { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .hz-home .destina-home-about { padding: 24px 18px; border-radius: 22px; }
+  .hz-home .destina-home-help { padding: 44px 0; }
+}
+@media (max-width: 380px) {
+  .hz-ticket { width: 52%; min-width: 0; }
+  .hz-chip { right: -2%; }
+}
+
+/* --- Home refinements ---------------------------------------------------- */
+.hz-home .stitch-destinations .stitch-getaway .stitch-getaway-photo { z-index: 0; }
+.hz-home .stitch-destinations .stitch-getaway::after { z-index: 1; }
+.hz-home .stitch-destinations .stitch-getaway > div { z-index: 2; background: none; }
+body.stitch-theme .travel-navigation { background: rgb(255 255 255 / 95%); }
+/* Dark packages panel */
+.hz-home .stitch-packages, .hz-home section:has(> .stitch-package-intro), .hz-home :has(> .stitch-package-intro) { background: var(--brand-night-sheen); }
+.hz-home .stitch-package-intro h2 { color: #fff; }
+.hz-home .stitch-package-intro p { color: rgb(255 255 255 / 78%); }
+/* Ideas section keeps its own tag, so it does not need the accent bar. */
+.hz-home .stitch-ideas .stitch-section-title h2::before { display: none; }
+.hz-home .stitch-ideas-grid > * { border: 1px solid var(--hz-line); border-radius: var(--hz-radius); background: #fff; box-shadow: none; transition: transform .25s, box-shadow .25s; }
+.hz-home .stitch-ideas-grid > *:hover { transform: translateY(-3px); box-shadow: var(--hz-shadow-lift); }
+.hz-home .stitch-offer-tag { border-radius: 999px; background: var(--hz-sun-soft); color: #7a4a06; }
+.hz-home .stitch-offer-heading { font-family: var(--hz-display); letter-spacing: -.02em; }
+body .trip-home.stitch-home.hz-home .home-package-plans { position: relative; isolation: isolate; overflow: hidden; margin-top: 72px; padding: 52px 48px; border-radius: 32px; background: var(--brand-night-sheen); }
+body .trip-home.stitch-home.hz-home .home-package-plans::before { content: ""; position: absolute; left: -140px; bottom: -200px; z-index: -1; width: 460px; height: 460px; border-radius: 50%; background: radial-gradient(circle, rgb(25 167 166 / 32%), transparent 65%); }
+.hz-home .home-package-plans .stitch-package-intro a:first-child { border-radius: 999px; background: var(--hz-sun); color: var(--hz-ink); font-weight: 750; }
+.hz-home .home-package-plans .stitch-package-intro a + a { border-radius: 999px; }
+@media (max-width: 800px) { body .trip-home.stitch-home.hz-home .home-package-plans { margin-top: 48px; padding: 32px 20px; border-radius: 24px; } }
+/* The feature card is large on desktop: use a sharper photo there. */
+@media (min-width: 901px) { .hz-home .stitch-getaway-maldives .stitch-getaway-photo { background-image: url("/travel/maldives-feature.webp"); background-position: center 60%; } }
+/* Phones: get to the search card sooner. */
+@media (max-width: 600px) {
+  .hz-hero-proof { display: none; }
+  .hz-hero-art { width: min(82%, 300px); margin-top: 0; }
+  .hz-hero { padding-bottom: 84px; }
+}
+
+/* --- Inner page heroes: one Horizon band everywhere ---------------------- */
+body.stitch-theme {
+  --hz-hero-band:
+    radial-gradient(38% 90% at 92% 0%, rgb(246 180 67 / 30%), transparent 62%),
+    radial-gradient(36% 80% at 0% 100%, rgb(25 167 166 / 30%), transparent 62%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.07' stroke-width='1.2'%3E%3Cpath d='M0 330 C200 270 340 370 560 310 S940 210 1200 270'/%3E%3Cpath d='M0 290 C220 230 360 330 580 270 S960 170 1200 230'/%3E%3Cpath d='M0 250 C240 190 380 290 600 230 S980 130 1200 190'/%3E%3Cpath d='M0 210 C260 150 400 250 620 190 S1000 90 1200 150'/%3E%3Cpath d='M0 170 C280 110 420 210 640 150 S1020 50 1200 110'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat,
+    linear-gradient(120deg, #0b2236, #0f3047 55%, #0d4650);
+}
+body.stitch-theme :is(.reference-editorial-hero, .help-hero, .destination-directory-hero, .revamp-trip-hero) { background: var(--hz-hero-band); color: #fff; }
+body.stitch-theme :is(.reference-editorial-hero, .help-hero, .destination-directory-hero, .revamp-trip-hero) h1 { font-family: var(--hz-display); font-weight: 750; letter-spacing: -.035em; }
+body.stitch-theme .destination-directory-hero button, body.stitch-theme .help-hero button[type="submit"] { background: var(--hz-sun); color: var(--hz-ink); }
+body.stitch-theme .destination-directory a { color: var(--hz-teal); }
+body.stitch-theme .destination-directory { background: var(--hz-sand); }
+body.stitch-theme .destination-directory .destination-directory-hero a { color: #fff; }

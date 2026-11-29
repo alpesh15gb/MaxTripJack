@@ -82,7 +82,7 @@ for (const path of [...new Set([...routes, '/stitch-unknown-page'])].sort()) {
     expect(expectedStatuses).toContain(response?.status());
     const body = page.locator('body');
     await expect(body).toHaveClass(/\bstitch-theme\b/);
-    await expect(body).toHaveCSS('background-color', 'rgb(245, 247, 251)');
+    await expect(body).toHaveCSS('background-color', 'rgb(248, 245, 239)');
     await expect(page.getByRole('main').getByRole('heading', {level: 1}).first()).toBeVisible();
     const logo = page.locator('.maxtravel-logo:visible').first();
     await expect(logo).toHaveAttribute('src', /maxtravel-logo\.jpg/);
@@ -104,7 +104,7 @@ for (const path of [...new Set([...routes, '/stitch-unknown-page'])].sort()) {
       await expect(page.locator('.stitch-ai-card h2')).toHaveText('Ask Max AI');
     }
     if (path.startsWith('/flights') || path.startsWith('/packages') || path === '/about') {
-      await expect(page.getByRole('main').getByRole('heading', {level: 1}).first()).toHaveCSS('font-family', /Plus Jakarta Sans/);
+      await expect(page.getByRole('main').getByRole('heading', {level: 1}).first()).toHaveCSS('font-family', /Bricolage Grotesque/);
     }
     if (!path.startsWith('/operations')) {
       await expect(page.locator('.travel-navigation:visible')).toHaveCount(1);
