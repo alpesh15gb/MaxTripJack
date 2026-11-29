@@ -155,8 +155,7 @@ for(const product of ['FLIGHT','HOTEL'] as const)test(`${product} checkout appli
   provider.overrides['POST /api/travel/checkout-extras']={body:{totalMinor:664000}};
   await form.locator('.checkout-optional-extras > summary').click();await form.getByRole('button',{name:'Choose flight extras',exact:true}).click();
   await form.getByRole('combobox',{name:'Meal',exact:true}).selectOption('MEAL1');
-  await form.getByRole('button',{name:'Apply extras and update total',exact:true}).click();
-  await expect(form.getByRole('button',{name:'Extras applied',exact:true})).toBeVisible();
+  await expect(form.getByRole('status').filter({hasText:'Total updated with your extras.'})).toBeVisible();
  }
  await expect(promo).toBeVisible();await expect(page.locator('#booking-summary').getByRole('status',{name:'Promo total confirmation',exact:true})).toContainText('Payment is paused');
  await promo.getByLabel('Promo code',{exact:true}).focus();await expect(promo.getByLabel('Promo code',{exact:true})).toBeFocused();

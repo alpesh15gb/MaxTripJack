@@ -234,7 +234,8 @@ for(const outcome of ['draft','kept','unavailable'] as const)test(`fare refresh 
  await openFlight(page);await fillTraveller(page);
  await page.locator('.checkout-optional-extras > summary').click();
  await page.getByRole('button',{name:'Choose flight extras',exact:true}).click();
- if(outcome==='draft')await form(page).getByRole('combobox',{name:'Meal',exact:true}).selectOption('MEAL1');
+ // Choices save at once; a rejected save is the only change left unapplied.
+ if(outcome==='draft'){provider.overrides['POST /api/travel/checkout-extras']={status:422,body:{error:'This meal is no longer available.'}};await form(page).getByRole('combobox',{name:'Meal',exact:true}).selectOption('MEAL1');await expect(form(page).locator('.checkout-optional-extras').getByRole('alert')).toContainText('no longer available');}
  else {
   await page.getByRole('button',{name:'Choose seats',exact:true}).click();
   const picker=page.getByRole('dialog',{name:'Choose your seats'});
@@ -300,7 +301,7 @@ test('saved seat and meal near expiry refresh without form validation and then r
  await picker.getByRole('button',{name:'Confirm seats',exact:true}).click();
  provider.overrides['POST /api/travel/checkout-extras']={body:{quoteId,totalMinor:776450}};
  await form(page).getByRole('combobox',{name:'Meal',exact:true}).selectOption('MEAL1');
- await form(page).getByRole('button',{name:'Apply extras and update total',exact:true}).click();
+ await expect(form(page).getByRole('status').filter({hasText:'Total updated with your extras.'})).toBeVisible();
  expect(provider.requests('/api/travel/checkout-extras').filter(call=>call.method==='POST').at(-1)?.body).toMatchObject({choices:[
   {segmentId:'extra-segment',travellerIndex:0,kind:'SEAT',code:'10A'},
   {segmentId:'extra-segment',travellerIndex:0,kind:'MEAL',code:'MEAL1'},
@@ -330,7 +331,7 @@ test('saved seat and meal near expiry refresh without form validation and then r
  expect(provider.requests('/api/payments/create')).toHaveLength(1);
 });
 
-test('flight extras can be discarded before a save while an unconfirmed save still blocks payment',async({page,provider})=>{
+test('flight extras save on choice, and a failed or rejected save blocks payment until fixed',async({page,provider})=>{
  const path='/api/travel/checkout-extras';
  provider.overrides[`GET ${path}`]={body:{segments:[{id:'segment-1',tripIndex:0,label:'BOM → DEL',options:[{kind:'MEAL',code:'MEAL1',label:'Vegetarian meal',amountMinor:50000}]}],travellerTypes:['ADULT'],choices:[]}};
  await openFlight(page);await fillTraveller(page);
@@ -338,24 +339,26 @@ test('flight extras can be discarded before a save while an unconfirmed save sti
  await disclosure.locator('summary').click();
  await disclosure.getByRole('button',{name:'Choose flight extras',exact:true}).click();
  const meal=disclosure.getByRole('combobox',{name:'Meal',exact:true});
- await meal.selectOption('MEAL1');await expect(pay(page)).toBeDisabled();
- await disclosure.locator('summary').click();
- await page.getByRole('button',{name:'Review flight extras',exact:true}).click();
- await expect(disclosure.locator('summary')).toBeFocused();
- await disclosure.getByRole('button',{name:'Discard changes',exact:true}).click();
- await expect(meal).toHaveValue('');await expect(pay(page)).toBeEnabled();
- expect(provider.requests(path).filter(call=>call.method==='POST')).toHaveLength(0);
- await meal.selectOption('MEAL1');
+ await expect(disclosure.getByRole('button',{name:'Apply extras and update total'})).toHaveCount(0);
+ // An interrupted save leaves the total unknown: payment waits and choices lock until retried.
  provider.overrides[`POST ${path}`]={status:502,body:{error:'The airline response was interrupted.'}};
- await disclosure.getByRole('button',{name:'Apply extras and update total',exact:true}).click();
+ await meal.selectOption('MEAL1');
  await expect(disclosure.getByRole('alert')).toContainText('interrupted');
  await expect(disclosure.getByRole('button',{name:'Discard changes'})).toHaveCount(0);
  await expect(meal).toBeDisabled();await expect(pay(page)).toBeDisabled();
+ await disclosure.locator('summary').click();
+ await page.getByRole('button',{name:'Fix flight extras',exact:true}).click();
+ await expect(disclosure.locator('summary')).toBeFocused();
  provider.overrides[`POST ${path}`]={body:{totalMinor:704000}};
- await disclosure.getByRole('button',{name:'Apply extras and update total',exact:true}).click();
+ await disclosure.getByRole('button',{name:'Try again',exact:true}).click();
  await expect(pay(page)).toBeEnabled();await expect(pay(page)).toContainText('₹7,040');
- await meal.selectOption('');await disclosure.getByRole('button',{name:'Discard changes',exact:true}).click();
- await expect(meal).toHaveValue('MEAL1');await expect(pay(page)).toContainText('₹7,040');
- expect(provider.requests(path).filter(call=>call.method==='POST')).toHaveLength(2);
+ // A rejected change keeps the confirmed total and can be discarded.
+ provider.overrides[`POST ${path}`]={status:422,body:{error:'This meal is no longer available.'}};
+ await meal.selectOption('');
+ await expect(disclosure.getByRole('alert')).toContainText('no longer available');
+ await expect(pay(page)).toBeDisabled();
+ await disclosure.getByRole('button',{name:'Discard changes',exact:true}).click();
+ await expect(meal).toHaveValue('MEAL1');await expect(pay(page)).toBeEnabled();await expect(pay(page)).toContainText('₹7,040');
+ expect(provider.requests(path).filter(call=>call.method==='POST')).toHaveLength(3);
  expect(provider.requests('/api/payments/create')).toHaveLength(0);
 });

@@ -73,7 +73,7 @@ import {initialReviewPriceChange,selectedFlightEstimate,selectedFlightsInJourney
 import {compareReviewedTerms,type ReviewTerm} from '@/lib/review-term-changes';
 import CheckoutPromo, { type CheckoutPromoActions } from './checkout-promo';
 import CheckoutExtras from './checkout-extras';
-import CheckoutPaymentMethods, {paymentPreference} from './checkout-payment-methods';
+import {paymentPreference} from './checkout-payment-methods';
 import {bookingCallingCodes, bookingPhoneParts} from '@/lib/booking-phone';
 import BookingConcierge from './booking-concierge';
 import {CheckoutPartySummary} from './checkout-party-summary';
@@ -345,7 +345,7 @@ function LiveBookingWorkspace({prefill={},routePrefill,adoptRoute,checkoutConfig
   const [selectedJourney,setSelectedJourney]=useState<Flight[]>([]);
   const [providerUnavailable,setProviderUnavailable]=useState(!checkoutConfigured);
   const checkoutLaunch=useRef(0);
-  const [extrasPending,setExtrasPending]=useState(false);
+  const [extrasPending,setExtrasPending]=useState<false|'saving'|'failed'>(false);
   const [promoRevision,setPromoRevision]=useState(0);
   const [extrasResetNotice,setExtrasResetNotice]=useState(false);
   const [extrasRefreshBlockedQuote,setExtrasRefreshBlockedQuote]=useState<string|null>(null);
@@ -1113,7 +1113,7 @@ const top=pending.getBoundingClientRect().top+window.scrollY;window.scrollTo({to
       if(restored.state!=='ready'){clearSelectionHandoff();setResults(null);setFreshSearchRequired(true);setMessage(restored.state==='expired'?'Your previous selection has expired. Search again for current availability.':'We couldn’t recover this selection for your current account. Search again for current availability.');scrollToSection('booking-feedback');return;}
     }
     const reviewSearchId=product==='HOTEL'&&rooms&&rooms.hid===nextSelection.hid?rooms.searchId:results?.searchId;
-    const resetDraftExtras=renew&&extrasPending;
+    const resetDraftExtras=renew&&Boolean(extrasPending);
     const previousQuoteId=renew&&quote?.product==='FLIGHT'?quote.quoteId:undefined;
     if(renew)savePrivateDraft();
     refreshedContinuation.current=null;
@@ -1393,7 +1393,7 @@ const top=pending.getBoundingClientRect().top+window.scrollY;window.scrollTo({to
       if(selection)await review(selection,true,true);
       return;
     }
-    if(extrasPending){setMessage('Apply your flight extras before continuing.');return;}
+    if(extrasPending){setMessage(extrasPending==='saving'?'Your flight extras are still updating the total. Try again in a moment.':'Your flight extras could not be added. Try again or discard them in flight extras.');return;}
     const values=new FormData(form);
     // Existing payment recovery uses the original order, never edited draft data.
     const guests=payment?undefined:validatedGuests(form);
@@ -1761,7 +1761,7 @@ const top=pending.getBoundingClientRect().top+window.scrollY;window.scrollTo({to
           <details open={emergencyRequired}><summary>Emergency contact{emergencyRequired?' · Required':' · Optional'}</summary><div className="form-row"><label>Contact name<input {...fieldProps('emergencyName')} name="emergencyName" onChange={event=>setEmergencyEntered(Boolean(event.target.value.trim()))} required={emergencyRequired} maxLength={100}/>{fieldError('emergencyName')}</label><label>Contact email<input {...fieldProps('emergencyEmail')} name="emergencyEmail" required={emergencyRequired||emergencyEntered} type="email"/>{fieldError('emergencyEmail')}</label><label>Contact phone with country code<input {...fieldProps('emergencyPhone')} name="emergencyPhone" required={emergencyRequired||emergencyEntered} type="tel" minLength={10} maxLength={20}/>{fieldError('emergencyPhone')}</label></div></details>
           </div>
           {extrasResetNotice&&<p className="info-message" role="status">Unapplied changes to flight extras were cleared on refresh. Open flight extras to make those changes again.</p>}
-          {quote.product==='FLIGHT'&&<details id="booking-flight-extras" className="checkout-optional-extras"><summary><span>Seats, meals & extra baggage</span><small>{extrasPending?'Changes to review':quote.savedFlightExtrasCount?`${quote.savedFlightExtrasCount} saved`:'Optional'}</small></summary><CheckoutExtras key={quote.quoteId} quoteId={quote.quoteId} disabled={busy||expired} onPending={setExtrasPending} onSaved={(total,savedFlightExtrasCount)=>{setPreviousReview(null);setPromoRevision(n=>n+1);setExtrasResetNotice(false);setQuote(current=>current?.quoteId===quote.quoteId?{...current,totalMinor:total,savedFlightExtrasCount,discountMinor:0,promoCode:null}:current);}}/></details>}
+          {quote.product==='FLIGHT'&&<details id="booking-flight-extras" className="checkout-optional-extras"><summary><span>Seats, meals & extra baggage</span><small>{extrasPending==='saving'?'Updating total…':extrasPending?'Needs attention':quote.savedFlightExtrasCount?`${quote.savedFlightExtrasCount} saved`:'Optional'}</small></summary><CheckoutExtras key={quote.quoteId} quoteId={quote.quoteId} disabled={busy||expired} onPending={setExtrasPending} onSaved={(total,savedFlightExtrasCount)=>{setPreviousReview(null);setPromoRevision(n=>n+1);setExtrasResetNotice(false);setQuote(current=>current?.quoteId===quote.quoteId?{...current,totalMinor:total,savedFlightExtrasCount,discountMinor:0,promoCode:null}:current);}}/></details>}
           {!flightReview&&checkoutContact}
         </fieldset>
         {flightReview&&checkoutConfigured&&<div className="flight-booking-contact" onChange={event=>{if(checkoutForm.current)updateGuestDetails(checkoutForm.current,event.target);}}>{checkoutContact}</div>}
@@ -1794,26 +1794,19 @@ const top=pending.getBoundingClientRect().top+window.scrollY;window.scrollTo({to
           {!checkoutConfigured&&reviewPriceAlert}
           {checkoutConfigured&&enteringTravellers&&<>
 
-            <CheckoutPromo actionsRef={promoActions} key={`${quote.quoteId}:${promoRevision}`} quoteId={quote.quoteId} needsConfirmation={uncertainPromoQuote===quote.quoteId} disabled={checkoutLocked||expired||needsReview||extrasPending} onBusy={pending=>{busyRef.current=pending;setBusy(pending);if(pending)setActivity('Confirming promo total');}} onUncertain={uncertain=>setUncertainPromoQuote(uncertain?quote.quoteId:null)} onUpdate={result=>setQuote(current=>current?.quoteId===result.quoteId?{...current,totalMinor:result.totalMinor,discountMinor:result.discountMinor,promoCode:result.code}:current)}/>
-            <CheckoutPaymentMethods key={quote.quoteId} quoteId={quote.quoteId} totalMinor={quote.totalMinor} discountMinor={quote.discountMinor??0} appliedCode={quote.promoCode}
-              journey={{product:quote.product,title:quote.product==='HOTEL'?(quote.hotelName||rooms?.name||'Your hotel stay'):(quote.summary?.from&&quote.summary.to?summaryTitle:'Your selected flight'),
-                detail:[travelDateLabel(quote.summary?.date||quote.summary?.checkIn),quote.summary?.checkOut||quote.summary?.returnDate?travelDateLabel(quote.summary.checkOut||quote.summary.returnDate):null,`${party.length} traveller${party.length===1?'':'s'}`].filter(Boolean).join(' · '),
-                photos:quote.product==='HOTEL'&&rooms?.hid===selection?.hid?roomProperty?.photos:undefined}}
-              hosted={billingRequired} disabled={checkoutLocked||providerUnavailable} offersDisabled={checkoutLocked||expired||needsReview||extrasPending}
-              beforeOpen={()=>Boolean(checkoutForm.current&&validatedGuests(checkoutForm.current))}
-              onApplyOffer={code=>promoActions.current?.applyOffer(code)}/>
+            <CheckoutPromo actionsRef={promoActions} key={`${quote.quoteId}:${promoRevision}`} quoteId={quote.quoteId} needsConfirmation={uncertainPromoQuote===quote.quoteId} disabled={checkoutLocked||expired||needsReview||Boolean(extrasPending)} onBusy={pending=>{busyRef.current=pending;setBusy(pending);if(pending)setActivity('Confirming promo total');}} onUncertain={uncertain=>setUncertainPromoQuote(uncertain?quote.quoteId:null)} onUpdate={result=>setQuote(current=>current?.quoteId===result.quoteId?{...current,totalMinor:result.totalMinor,discountMinor:result.discountMinor,promoCode:result.code}:current)}/>
             {billingRequired&&<BillingFields addressRequired={quote.product==='FLIGHT'} disabled={checkoutLocked}/>}
             {previousReview&&!payment&&!paymentUncertain&&!expired&&!needsReview&&!providerUnavailable&&<p className={`checkout-refresh-guidance${refreshUnchanged?' is-unchanged':' is-changed'}`} role="status">{refreshUnchanged?'Price and comparable terms rechecked. Your details are kept; choose Agree & pay below to open secure checkout.':'The price review is updated. Check the refreshed terms above before you pay.'}</p>}
             {uncertainPromoQuote===quote.quoteId&&<div className="info-message" role="status" aria-label="Promo total confirmation"><p>{expired||needsReview?'Your promo total is unconfirmed. Check the latest price to continue with a fresh quote.':'Payment is paused until you apply or remove the promo code to confirm the total.'}</p></div>}
             {extrasPending&&<div className="checkout-pending-extras">
-              <p role="status">{expired||needsReview?'Check the latest price, then choose your extras again.':'Your flight extras need review before you pay.'}</p>
-              {!expired&&!needsReview&&<button type="button" className="inline-link" aria-controls="booking-flight-extras" onClick={()=>showCheckoutDisclosure('booking-flight-extras')}>Review flight extras</button>}
+              <p role="status">{expired||needsReview?'Check the latest price, then choose your extras again.':extrasPending==='saving'?'Adding your flight extras and updating the total…':'Your flight extras could not be added.'}</p>
+              {!expired&&!needsReview&&extrasPending==='failed'&&<button type="button" className="inline-link" aria-controls="booking-flight-extras" onClick={()=>showCheckoutDisclosure('booking-flight-extras')}>Fix flight extras</button>}
             </div>}
             {!payment&&!paymentUncertain&&<p id="checkout-consent" className="checkout-acknowledgement">By paying, you accept the total, supplier rules and <Link href="/terms-of-use" target="_blank" rel="noopener noreferrer">booking terms</Link>. Confirmation follows once the supplier accepts your booking.</p>}
             <div className={`checkout-submit-action${!paymentUncertain?' mobile-booking-action':''}`}>
               <div className="mobile-action-total"><button type="button" className="checkout-summary-jump" aria-label="View booking summary" aria-controls="booking-summary" onClick={showCheckoutSummary}><small>View summary</small><strong>{money(quote.totalMinor)}</strong></button></div>
-              {paymentUncertain?<Link className="primary" href="/my-trips">Check payment status in My trips</Link>:<button type={priceRefreshNeeded&&!payment?'button':'submit'} onClick={priceRefreshNeeded&&!payment?()=>{if(selection)void review(selection,true,true);}:undefined} className="primary booking-continue" aria-describedby={!payment&&!priceRefreshNeeded?'checkout-consent':undefined} disabled={busy||(!priceRefreshNeeded&&(uncertainPromoQuote===quote.quoteId||extrasPending))||Boolean(payment&&priceRefreshNeeded)||(priceRefreshNeeded&&!selection)||providerUnavailable||recoveryBlocked}>
-                {providerUnavailable?'Online payment unavailable':busy?'Processing…':payment?'Resume secure checkout':priceRefreshNeeded?'Refresh price to pay':<>Agree &amp; pay <span className="checkout-pay-amount">{money(quote.totalMinor)}</span></>}
+              {paymentUncertain?<Link className="primary" href="/my-trips">Check payment status in My trips</Link>:<button type={priceRefreshNeeded&&!payment?'button':'submit'} onClick={priceRefreshNeeded&&!payment?()=>{if(selection)void review(selection,true,true);}:undefined} className="primary booking-continue" aria-describedby={!payment&&!priceRefreshNeeded?'checkout-consent':undefined} disabled={busy||(!priceRefreshNeeded&&(uncertainPromoQuote===quote.quoteId||Boolean(extrasPending)))||Boolean(payment&&priceRefreshNeeded)||(priceRefreshNeeded&&!selection)||providerUnavailable||recoveryBlocked}>
+                {providerUnavailable?'Online payment unavailable':busy?'Processing…':extrasPending==='saving'&&!priceRefreshNeeded?'Updating total…':payment?'Resume secure checkout':priceRefreshNeeded?'Refresh price to pay':<>Agree &amp; pay <span className="checkout-pay-amount">{money(quote.totalMinor)}</span></>}
               </button>}
             </div>
             <CheckoutPartySummary party={party} roomIndexes={quote.product==='HOTEL'?hotelParty.map(guest=>guest.roomIndex):undefined}

@@ -9,7 +9,8 @@ import {TravelIcon} from "./travel-icon";
 type Props = {
   quoteId: string;
   disabled: boolean;
-  onPending: (value: boolean) => void;
+  /** 'saving' while a choice is being priced, 'failed' when it could not be confirmed. */
+  onPending: (value: false | "saving" | "failed") => void;
   onSaved: (total: number, count: number) => void;
 };
 const optionLabels = {BAGGAGE: "Extra baggage", MEAL: "Meal"} as const;
@@ -72,7 +73,9 @@ export default function CheckoutExtras({quoteId, disabled, onPending, onSaved}: 
     if (code) next.push({segmentId: segment.id, travellerIndex, kind, code});
     setChoices(next);
     setError("");
-    onPending(uncertain || !sameChoices(next, confirmed));
+    // Each choice is priced straight away, as seats are; there is no separate apply step.
+    if (uncertain || !sameChoices(next, confirmed)) void save(next);
+    else onPending(false);
   }
 
   function discard() {
@@ -86,6 +89,7 @@ export default function CheckoutExtras({quoteId, disabled, onPending, onSaved}: 
   async function save(next = choices) {
     setLoading(true);
     setError("");
+    onPending("saving");
     let rejected = false;
     try {
       const response = await fetch("/api/travel/checkout-extras", {
@@ -109,6 +113,7 @@ export default function CheckoutExtras({quoteId, disabled, onPending, onSaved}: 
     } catch (cause) {
       if (!mounted.current) return;
       if (!rejected) setUncertain(true);
+      onPending("failed");
       setError(cause instanceof Error && cause.name === "Error" ? cause.message : "The updated total could not be confirmed.");
     } finally {
       if (mounted.current) setLoading(false);
@@ -121,7 +126,7 @@ export default function CheckoutExtras({quoteId, disabled, onPending, onSaved}: 
     {segments === null ? <button type="button" className="secondary" disabled={disabled || loading} onClick={() => void load()}>
       {loading ? "Loading airline options…" : "Choose flight extras"}
     </button> : <>
-      <p className="muted">Prices include applicable booking charges. Apply your choices to recheck availability and see the updated total before payment.</p>
+      <p className="muted">Prices include applicable booking charges. Your total updates as soon as you choose.</p>
       {seatSegments.length > 0 && types.some(type => type !== "INFANT") && <div className="checkout-seat-entry">
         <span className="checkout-seat-entry-icon"><TravelIcon name="airplane" size={22}/></span>
         <div><strong>Seat selection <small>Optional</small></strong><p>{savedSeatCount ? `${savedSeatCount} seat${savedSeatCount === 1 ? '' : 's'} selected` : 'You can continue with airline-assigned seating.'}</p></div>
@@ -132,7 +137,6 @@ export default function CheckoutExtras({quoteId, disabled, onPending, onSaved}: 
           setSeatPickerOpen(false);
           if (sameChoices(next, confirmed)) { setChoices(confirmed); onPending(false); return; }
           setChoices(next);
-          onPending(true);
           void save(next);
         }}/>}
       {segments.filter(segment => segment.options.some(option => option.kind !== "SEAT")).map(segment => <fieldset disabled={disabled || loading || uncertain} key={segment.id}>
@@ -157,12 +161,11 @@ export default function CheckoutExtras({quoteId, disabled, onPending, onSaved}: 
       {types.includes("INFANT") && <p className="muted">Infants cannot select extras.</p>}
       {segments.some(segment => segment.options.some(option => option.exitRow)) && <p className="muted">Contact support for exit-row seats.</p>}
       {error && !uncertain && <button className="inline-link" type="button" disabled={disabled || loading} onClick={() => void load()}>Refresh airline options</button>}
-      {uncertain && <p className="info-message">Check the latest price using Refresh reviewed price, or apply your choices again to confirm the total.</p>}
-      {(dirty || applied) && <div className="checkout-extras-actions">
-        <button className="secondary" type="button" disabled={disabled || loading || !dirty} onClick={() => void save()}>
-          {loading ? "Checking extras…" : dirty ? "Apply extras and update total" : "Extras applied"}
-        </button>
-        {dirty && !uncertain && <button className="inline-link" type="button" disabled={disabled || loading} onClick={discard}>Discard changes</button>}
+      {loading && <p className="muted checkout-extras-status" role="status">Updating your total…</p>}
+      {!loading && applied && !dirty && <p className="muted checkout-extras-status" role="status"><TravelIcon name="check" size={14}/> Total updated with your extras.</p>}
+      {dirty && !loading && <div className="checkout-extras-actions">
+        <button className="secondary" type="button" disabled={disabled} onClick={() => void save()}>Try again</button>
+        {!uncertain && <button className="inline-link" type="button" disabled={disabled} onClick={discard}>Discard changes</button>}
       </div>}
     </>}
     {error && <p role="alert" className="info-message">{error}</p>}

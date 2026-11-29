@@ -70,23 +70,16 @@ test('return journeys require one outbound and one return fare in canonical orde
   expect(provider.requests('/api/travel/review')[0].body).toEqual({ searchId, priceIds: ['onward-standard', 'return-standard'] });
 });
 
-test('payment options wait for passenger details and accept an international phone', async ({page, provider}) => {
-  provider.overrides['GET /api/travel/promo']={body:{offers:[]}};
+test('checkout goes straight to the gateway with an international phone prefilled', async ({page, provider}) => {
   await openReviewedFlight(page);
   const form=page.getByRole('form',{name:'Review and travellers'});
-  const method=form.getByRole('button',{name:'Choose a preferred payment method'});
-  await method.click();
-  await expect(form.locator('.checkout-method-sheet')).not.toBeVisible();
-  expect(provider.requests('/api/travel/promo')).toHaveLength(0);
-  await expect(form.getByRole('textbox',{name:'First name',exact:true})).toHaveAttribute('aria-invalid','true');
+  await expect(form.getByRole('button',{name:'Choose a preferred payment method'})).toHaveCount(0);
+  await expect(form.getByRole('heading',{name:'Payment options'})).toHaveCount(0);
   await form.getByRole('textbox',{name:'First name',exact:true}).fill('Aarav');
   await form.getByRole('textbox',{name:'Last name',exact:true}).fill('Example');
   await form.getByRole('textbox',{name:'Email',exact:true}).fill('traveller@example.test');
   await form.locator('select[name="phoneCountryCode"]').selectOption('+44');
   await form.getByRole('textbox',{name:'Mobile number',exact:true}).fill('7700900123');
-  await method.click();
-  await expect(page.locator('.checkout-method-sheet')).toBeVisible();
-  await page.getByRole('button',{name:'Back to booking review'}).click();
   await openSyntheticPayment(page);
   expect(provider.requests('/api/payments/create')[0]?.body).toMatchObject({guests:{phone:'+447700900123'}});
   expect(await page.evaluate('window.__syntheticGateway.options.prefill')).toEqual({
@@ -225,21 +218,10 @@ test('dismissing and resuming payment reuses the same order and never claims con
   await openReviewedFlight(page);
   await showPaymentReview(page);
   await expectNoHorizontalOverflow(page);
-  provider.overrides['GET /api/travel/promo'] = { body: { offers: [{ code:'TESTONLY',discountMinor:1000,minimumMinor:0,expiresAt:new Date(Date.now()+86400000).toISOString() }] } };
-  const choose = page.getByRole('button',{name:'Choose a preferred payment method'});
-  await choose.click();
-  const sheet = page.getByRole('dialog',{name:'Payment options'});
-  await expect(sheet).toBeVisible();
-  await expect(sheet.getByText('TESTONLY',{exact:true})).toBeVisible();
-  await sheet.getByRole('radio',{name:'UPI',exact:true}).check();
-  await capture(page,testInfo,'payment-options');
-  await sheet.getByRole('button',{name:'Done'}).click();
-  await expect(sheet).not.toBeVisible();
-  await expect(page.getByRole('button',{name:'UPI',exact:true})).toBeFocused();
   expect(provider.requests('/api/payments/create')).toHaveLength(0);
   await capture(page, testInfo, 'payment-review-before-checkout');
   await openSyntheticPayment(page);
-  expect(await page.evaluate('window.__syntheticGateway.options.prefill')).toEqual({method:'upi',email:'traveller@example.test',contact:'+919876543210'});
+  expect(await page.evaluate('window.__syntheticGateway.options.prefill')).toEqual({email:'traveller@example.test',contact:'+919876543210'});
   expect(provider.requests('/api/payments/create')).toHaveLength(1);
   expect(provider.requests('/api/payments/create')[0].body).toMatchObject({ quoteId, acceptedTotalMinor: 654000,
     guests: { email: 'traveller@example.test', phone: '9876543210', travellers: [{ pt: 'ADULT', fN: 'Aarav', lN: 'Example' }] },
