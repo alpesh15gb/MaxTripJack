@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {publicSupplierPolicy} from '../src/lib/public-supplier-policy';
 import {publicSupplierReview} from '../src/lib/public-supplier-review';
-import {flightFareRuleTerms,flightFareRuleRoutes,hasFlightCancellationRules,flightRuleWindow} from '../src/lib/flight-fare-rules';
+import {flightFareRuleTerms,flightFareRuleRoutes,hasFlightCancellationRules,flightRuleWindow,flightPolicyText,flightRuleHasAmount} from '../src/lib/flight-fare-rules';
 import {compareReviewedTerms} from '../src/lib/review-term-changes';
 
 // Shapes verified against TripJack's official linked Fare Rule.zip; synthetic
@@ -90,7 +90,7 @@ test('rendered fare rules are readable, escaped and never invent free cancellati
  const {default:SupplierPolicy}=await import('../src/components/supplier-policy');
  const raw=sample();raw.fareRule['BOM-DEL'].tfr.CANCELLATION[0].policyInfo='<script>unsafe()</script> Cancellation has a fee.';
  const html=renderToStaticMarkup(createElement(SupplierPolicy,{title:'Cancellation and fare rules',value:publicSupplierReview('FLIGHT',{fareRules:raw}).fareRules}));
- assert.match(html,/BOM → DEL/);assert.match(html,/0–8760 hours before departure/);assert.match(html,/3,675/);assert.match(html,/Date changes/);assert.match(html,/No-show/);
+ assert.match(html,/BOM → DEL/);assert.match(html,/Any time before departure/);assert.match(html,/3,675/);assert.match(html,/Date changes/);assert.match(html,/No-show/);
  assert.match(html,/Currency and whether fees apply per person/);assert.match(html,/&lt;script&gt;/);
  assert.doesNotMatch(html,/<script>|₹|Refundable|Free cancellation|\[object Object\]|>Tfr</);
  const unavailable=renderToStaticMarkup(createElement(SupplierPolicy,{title:'Cancellation and fare rules',value:{fareRule:{'BOM-DEL':{tfr:{DATECHANGE:[{policyInfo:'Changes permitted.'}]}}}}}));
@@ -112,4 +112,15 @@ test('small positive supplier fees stay positive in checkout instead of rounding
  assert.match(html,/Airline fee<\/dt><dd>0\.0000001<\/dd>/);
  assert.match(html,/Supplier fee<\/dt><dd>0\.00000001<\/dd>/);
  assert.doesNotMatch(html,/<dd>0<\/dd>|Free cancellation/);
+});
+
+test('fare rule windows read as plain timing and supplier line tokens become breaks',()=>{
+ assert.equal(flightRuleWindow({st:0,et:8760,amount:1}),'Any time before departure');
+ assert.equal(flightRuleWindow({st:4,et:8760,amount:1}),'More than 4 hours before departure');
+ assert.equal(flightRuleWindow({st:0,et:4,amount:1}),'Within 4 hours of departure');
+ assert.equal(flightRuleWindow({st:4,et:72,amount:1}),'4 hours to 3 days before departure');
+ assert.equal(flightPolicyText('Refundable with penalty __nls__ Charges apply'),'Refundable with penalty\nCharges apply');
+ const [{policy}]=flightFareRuleRoutes({fareRule:{'BOM-DEL':{tfr:{CANCELLATION:[{st:4,et:8760,policyInfo:'Refundable__nls__with penalty'}]}}}});
+ assert.equal(policy.tfr?.CANCELLATION?.[0].policyInfo,'Refundable\nwith penalty');
+ assert.equal(flightRuleHasAmount(policy.tfr!.CANCELLATION![0]),false);
 });

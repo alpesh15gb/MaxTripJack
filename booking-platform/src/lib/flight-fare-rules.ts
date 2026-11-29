@@ -18,7 +18,11 @@ const routePattern=/^[A-Z]{3}(?:-[A-Z]{3}){1,7}$/;
 /** Cat 16 notes can exceed the short hotel-policy text limit. Keep complete text,
  * never HTML, partial clauses, arbitrary supplier fields or document IDs. */
 function ruleText(value:unknown,max=20000):string|null {
- return typeof value==='string'&&value.length<=max&&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(value)?value.trim()||null:null;
+ return typeof value==='string'&&value.length<=max&&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(value)?flightPolicyText(value)||null:null;
+}
+/** Suppliers mark line breaks with a literal `__nls__` token; show them as breaks. */
+export function flightPolicyText(value:string):string {
+ return value.replace(/[ \t]*__nls__[ \t]*/gi,'\n').replace(/\n{3,}/g,'\n\n').trim();
 }
 function number(value:unknown,max=Number.MAX_SAFE_INTEGER):number|null {
  const parsed=typeof value==='number'?value:typeof value==='string'&&/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(value)?Number(value):NaN;
@@ -93,8 +97,21 @@ export function scopeFlightFareRules(source:unknown,routes:ReadonlySet<string>){
  if(!Object.keys(rules).length)return source;
  return {...raw,fareRule:Object.fromEntries(Object.entries(rules).filter(([key])=>key==='miscInfo'||routes.has(key)))};
 }
+function hoursLabel(hours:number):string {
+ if(hours>=48&&hours%24===0)return `${hours/24} days`;
+ return `${hours} hour${hours===1?'':'s'}`;
+}
+/** True when the supplier gave a usable charge for this band. */
+export function flightRuleHasAmount(rule:FlightRule):boolean {
+ return rule.amount!==undefined||rule.additionalFee!==undefined||Boolean(rule.fcs&&Object.keys(rule.fcs).length);
+}
 export function flightRuleWindow(rule:FlightRule):string {
- if(rule.st!==undefined&&rule.et!==undefined)return `${rule.st}–${rule.et} hours before departure`;
+ if(rule.st!==undefined&&rule.et!==undefined){
+  // 8760 hours (a year) is the supplier's "no upper limit" value.
+  const open=rule.et>=8760;
+  if(rule.st===0)return open?'Any time before departure':`Within ${hoursLabel(rule.et)} of departure`;
+  return open?`More than ${hoursLabel(rule.st)} before departure`:`${hoursLabel(rule.st)} to ${hoursLabel(rule.et)} before departure`;
+ }
  if(rule.pp==='BEFORE_DEPARTURE')return 'Before departure';
  if(rule.pp==='AFTER_DEPARTURE')return 'After departure';
  if(rule.pp==='DEFAULT')return 'General policy';

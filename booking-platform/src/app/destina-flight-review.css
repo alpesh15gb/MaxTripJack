@@ -474,15 +474,4 @@ body.stitch-theme .revamp-booking #booking-review.flight-reference-checkout .che
   .flight-mobile-itinerary strong,
   .flight-mobile-itinerary small { display: block; }
   .flight-mobile-itinerary small { color: #4c5465; font-size: .73rem; }
-  #booking-review.flight-reference-checkout.checkout-step-review .flight-booking-contact { display: block; }
-  #booking-review.flight-reference-checkout.checkout-step-review .flight-booking-contact .form-row { display: block; }
-  #booking-review.flight-reference-checkout .flight-review-contact-next {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 7px;
-    width: 100%;
-    margin-top: 14px;
-    border-radius: 999px;
-  }
 }

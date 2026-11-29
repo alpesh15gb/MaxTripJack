@@ -115,7 +115,7 @@ test('selected fare progress and action stay together in a short mobile viewport
  }finally{release();}
 });
 
-test('phone flight review validates and retains the single booking email before traveller entry', async ({page,provider},info)=>{
+test('phone flight review opens traveller entry in one step, with a single booking email', async ({page,provider},info)=>{
   provider.quote=reviewedQuote({review:reviewedFlightTerms(flight())});
   await page.setViewportSize({width:390,height:844});
   await page.goto(query());
@@ -126,20 +126,19 @@ test('phone flight review validates and retains the single booking email before 
   const continueButton=review.getByRole('button',{name:'Continue to travellers',exact:true});
   const travellers=review.locator('#booking-traveller-details');
 
-  await expect(email).toBeVisible();
+  // Same step order as desktop: the review step has one action and no email-only card.
+  await expect(email).toBeHidden();
+  await expect(review.getByRole('button',{name:'Continue',exact:true})).toHaveCount(0);
   await expect(review.locator('[name="email"]')).toHaveCount(1);
   await expect(review.getByRole('region',{name:'Bags per traveller'})).toContainText('15 Kg');
   await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
   await page.screenshot({path:info.outputPath('flight-review-viewport.png'),animations:'disabled'});
-  await email.fill('invalid-email');
   await continueButton.click();
-  await expect(email).toBeFocused();
-  await expect(travellers).toBeHidden();
+  await expect(travellers).toBeVisible();
+  await expect(email).toBeVisible();
   await email.fill('checkout-contact@example.test');
   await expectNoHorizontalOverflow(page);
   await capture(page,info,'flight-review-contact');
-  await email.press('Enter');
-  await expect(travellers).toBeVisible();
   await expect(email).toHaveValue('checkout-contact@example.test');
   await expect(review.locator('[name="email"]')).toHaveCount(1);
   await review.getByRole('button',{name:'View cancellation rules',exact:true}).click();
@@ -151,7 +150,7 @@ test('phone flight review validates and retains the single booking email before 
   await review.getByText('GST billing details · Optional',{exact:true}).click();
   await review.getByLabel('GST number',{exact:true}).fill('27ABCDE1234F1Z5');
   await review.getByRole('button',{name:'Review trip',exact:true}).click();
-  await expect(email).toHaveValue('checkout-contact@example.test');
+  await expect(review.locator('[name="email"]')).toHaveValue('checkout-contact@example.test');
   await expect(travellers).toBeHidden();
   await continueButton.click();
   await expect(mobileNumber).toHaveValue('9876543210');

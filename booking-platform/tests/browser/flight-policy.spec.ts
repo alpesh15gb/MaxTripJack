@@ -108,7 +108,7 @@ test('review shows official-shaped cancellation rules for both routes with reada
  const outbound=policy.locator('.flight-policy-route').filter({has:page.getByRole('heading',{name:'BOM → DEL',exact:true})});
  const inbound=policy.locator('.flight-policy-route').filter({has:page.getByRole('heading',{name:'DEL → BOM',exact:true})});
  await expect(outbound).toBeVisible();await expect(inbound).toBeVisible();
- await expect(outbound).toContainText('0–8760 hours before departure');await expect(outbound).toContainText('3,675');await expect(outbound).toContainText('Supplier fee');
+ await expect(outbound).toContainText('Any time before departure');await expect(outbound).toContainText('3,675');await expect(outbound).toContainText('Supplier fee');
  await expect(inbound).toContainText('Before departure');await expect(inbound).toContainText('4,200');await expect(inbound).toContainText('After departure');await expect(inbound).toContainText('Cancellation not available.');
  await outbound.getByText('Supplied fee breakdown',{exact:true}).click();await expect(outbound).toContainText('Tax on airline cancellation fee');await expect(outbound).toContainText('183.75');
  await outbound.getByText('Date changes',{exact:true}).click();await expect(outbound.getByText('Fare difference also applies.',{exact:true})).toBeVisible();

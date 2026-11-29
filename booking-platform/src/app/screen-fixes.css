@@ -41,3 +41,19 @@ html body.stitch-theme .destina-flight-results #booking-results .flight-shopping
 
 /* Phones: keep the results count on one line beside the Filters button. */
 @media (max-width: 600px) { .flight-visible-lowest { display: none; } }
+
+/* Fare rules: supplier line breaks, and a clear flag when a charge is missing. */
+.flight-policy-description { white-space: pre-line; }
+.flight-policy-amount-unavailable { margin: 4px 0 0; padding: 4px 8px; border-radius: 8px; background: #fff4e5; color: #8a4b00; font-size: 13px; font-weight: 600; }
+.flight-policy-amount-unavailable a { color: inherit; }
+
+/* Reviewed-price status: one readable countdown on every checkout layout (4.5:1 or better). */
+html body .booking-workflow .booking-expiry:not(.is-expired) strong { color: #102a6b; }
+html body .booking-workflow .booking-expiry:not(.is-expired) p,
+html body .booking-workflow .booking-expiry .checkout-test-mode { color: #33415c; }
+html body .booking-workflow .booking-expiry.is-expired :is(strong,p) { color: #7a3a00; }
+
+/* PAN requirement disclosed on review, above Continue to guests. */
+.checkout-pan-notice { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 10px; padding: 10px 12px; border: 1px solid #f0c98a; border-radius: 10px; background: #fff7eb; color: #5c3300; font-size: 13px; line-height: 1.45; }
+.checkout-pan-notice > svg { flex: none; margin-top: 2px; color: #a94924; }
+.checkout-pan-notice strong { display: block; color: #5c3300; }

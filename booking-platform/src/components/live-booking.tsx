@@ -639,12 +639,13 @@ function LiveBookingWorkspace({prefill={},routePrefill,adoptRoute,checkoutConfig
       refreshedContinuation.current=null;
       const form=checkoutForm.current;if(!form)return;
       updateTravellerSummary(form);
-      if(pending.validate&&!validatedGuests(form))return;
+      // Only return to Agree & pay when every detail is already complete.
+      const complete=pending.validate&&checkGuestFields(form)?.issues.length===0;
       requestAnimationFrame(()=>{
         // A refresh triggered by the final payment action should return the
         // customer to that action when the supported terms and total agree.
         // Changed or incomplete terms still demand attention above the form.
-        const target=pending.validate&&previousReview&&refreshedReviewUnchanged(previousReview,quote)
+        const target=complete&&previousReview&&refreshedReviewUnchanged(previousReview,quote)
           ?form.querySelector<HTMLElement>('.booking-continue')
           :document.getElementById('refreshed-terms-title');
         target?.focus({preventScroll:true});
@@ -686,6 +687,8 @@ function LiveBookingWorkspace({prefill={},routePrefill,adoptRoute,checkoutConfig
     gstRequired?'GST number and registered business name.':null,
     emergencyRequired?'Emergency contact name, email address and phone number.':null,
   ].filter((detail):detail is string=>detail!==null);
+  // Shown before guest details so nobody fills the form before learning PAN is needed.
+  const panNotice=!party.includes('ADULT')?null:quote?.review.conditions?.ipa===true?'PAN required for each adult.':quote?.review.option?.compliance?.panRequired===true?'Primary guest PAN required.':null;
   const remaining=quote&&now!==null?quoteRemaining(quote.expiresAt,now):null;
   const expired=remaining!==null&&remaining<=0;
   // Supplier reviews are short lived. Give a checkout with saved extras enough
@@ -1482,13 +1485,6 @@ const top=pending.getBoundingClientRect().top+window.scrollY;window.scrollTo({to
   const checkoutLocked=busy||Boolean(payment)||paymentUncertain||recoveryBlocked;
   const checkoutSteps=checkoutConfigured?['Review trip',quote?.product==='HOTEL'?'Guests & payment':'Travellers & payment','Confirmation']:['Review trip'];
   function showTravellerStep(){
-    const email=checkoutForm.current?.elements.namedItem('email');
-    if(quote?.product==='FLIGHT'&&email instanceof HTMLInputElement&&email.getClientRects().length&&!email.validity.valid){
-      email.focus({preventScroll:true});
-      email.scrollIntoView({block:'center'});
-      email.reportValidity();
-      return;
-    }
     setTravellersStep(true);
     requestAnimationFrame(()=>{
       if(checkoutForm.current)updateTravellerSummary(checkoutForm.current);
@@ -1546,7 +1542,7 @@ const top=pending.getBoundingClientRect().top+window.scrollY;window.scrollTo({to
   const reviewExpiry=<div className={`booking-expiry${priceRefreshNeeded?' is-expired':''}`} role={priceRefreshNeeded?'alert':undefined}>
     <div>
       <strong>{payment?'Payment order created':expired?'Price review expired':needsReview?'Price review needed':extrasRefreshSoon?'Refresh fare & extras before payment':`Price reviewed · ${remaining===null?'checking validity':`${Math.floor(remaining/60)}:${String(remaining%60).padStart(2,'0')} remaining`}`}</strong>
-      <p className={!priceRefreshNeeded&&!payment?'booking-expiry-helper':undefined}>{payment?'Your original order is preserved. Check My trips if your payment status is unclear.':priceRefreshNeeded?'Your selected extras and traveller details are kept. Refresh the fare below, then choose Agree & pay for the latest total. Refreshing does not start payment.':'We’ll check the price again if needed before payment.'}</p>
+      <p className={!priceRefreshNeeded&&!payment?'booking-expiry-helper':undefined}>{payment?'Your original order is preserved. Check My trips if your payment status is unclear.':priceRefreshNeeded?quote?.product==='HOTEL'?'Your guest details are kept. Refresh the room price below, then choose Agree & pay for the latest total. Refreshing does not start payment.':'Your selected extras and traveller details are kept. Refresh the fare below, then choose Agree & pay for the latest total. Refreshing does not start payment.':'We’ll check the price again if needed before payment.'}</p>
       <small className="checkout-test-mode">In testing · No live bookings or payments</small>
     </div>
     {busy&&checkingSelection&&<p role="status">Checking the latest price and rules… Please wait before continuing.</p>}
@@ -1578,7 +1574,6 @@ const top=pending.getBoundingClientRect().top+window.scrollY;window.scrollTo({to
       </div>
       <details className="review-contact-gst" open={gstRequired} hidden={!enteringTravellers}><summary>GST billing details{gstRequired?' · Required':' · Optional'}</summary><div className="form-row"><label>GST number<input {...fieldProps('gstNumber')} name="gstNumber" onChange={event=>setGstEntered(Boolean(event.target.value.trim()))} required={gstRequired} minLength={15} maxLength={15}/>{fieldError('gstNumber')}</label><label>Registered business name<input {...fieldProps('gstName')} name="gstName" required={gstRequired||gstEntered} maxLength={35}/>{fieldError('gstName')}</label><label>Billing address<input {...fieldProps('gstAddress')} name="gstAddress" maxLength={70}/>{fieldError('gstAddress')}</label></div></details>
     </fieldset>
-    {flightReview&&!enteringTravellers&&<button type="button" className="primary flight-review-contact-next" disabled={checkoutLocked} onClick={showTravellerStep}>Continue <TravelIcon name="chevron" size={17}/></button>}
   </section>;
   const departureField=<BookingDateInput name="date" label={product==='FLIGHT'?'Departure':'Check-in'} caption={inlineFlightSearch?'Depart':undefined} min={today} initial={searchPrefill.date} compact={inlineFlightSearch}
     previousDate={inlineFlightSearch&&<FlightAdjacentDay direction="previous" day={previousFlightDate} onPrepare={prepareNearbyDate} onSelect={criteria=>void search(null,criteria)}/>}
@@ -1721,7 +1716,6 @@ const top=pending.getBoundingClientRect().top+window.scrollY;window.scrollTo({to
 
         <header className="booking-checkout-hero">
           <ol className="booking-checkout-progress" aria-label="Booking progress">{checkoutSteps.map((label,index)=><li key={label} aria-current={index===Number(enteringTravellers)?'step':undefined}><span aria-hidden="true">{enteringTravellers&&index===0?'✓':index+1}</span>{label}</li>)}</ol>
-          {remaining!==null&&remaining>0&&!payment&&!priceRefreshNeeded&&<p className="checkout-hold-banner" role="timer" aria-live="off"><TravelIcon name="clock" size={14}/><span><strong>{Math.floor(remaining/60)}:{String(remaining%60).padStart(2,'0')}</strong> left to book at this reviewed price. Nothing is reserved until payment.</span></p>}
           <h1 id="checkout-stage-title" tabIndex={-1}>{enteringTravellers?(quote.product==='HOTEL'?'Who’s staying?':'Who’s travelling?'):'Review your trip'}</h1>
           <p>{enteringTravellers?'Enter the details required to complete your booking.':'Check the itinerary, price and booking conditions before continuing.'}</p>
           <div className="booking-checkout-context-row">
@@ -1786,6 +1780,7 @@ const top=pending.getBoundingClientRect().top+window.scrollY;window.scrollTo({to
           <div className="checkout-summary-policy">
             <button type="button" className="inline-link" aria-controls="booking-fare-conditions" onClick={()=>showCheckoutDisclosure('booking-fare-conditions')}>View cancellation rules</button>
           </div>
+          {checkoutConfigured&&!enteringTravellers&&panNotice&&<p className="checkout-pan-notice" role="note"><TravelIcon name="shield" size={16}/><span><strong>{panNotice}</strong> The supplier asks for it to issue this booking. Keep it ready, or go back to choose another {quote.product==='HOTEL'?'room':'fare'}.</span></p>}
           {checkoutConfigured&&!enteringTravellers&&<div className="booking-review-next-dock">
             <span className="booking-review-next-total" aria-hidden="true"><small>Reviewed total</small><strong>{money(quote.totalMinor)}</strong></span>
             <button type="button" className="primary booking-travellers-next" disabled={checkoutLocked} onClick={showTravellerStep}>{quote.product==='HOTEL'?'Continue to guests':'Continue to travellers'} <TravelIcon name="chevron" size={17}/></button>

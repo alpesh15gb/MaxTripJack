@@ -112,8 +112,6 @@ test('flight review opens the matching price watch independently of checkout',as
   await dialog.getByRole('button',{name:'Close price alert',exact:true}).click();
   await expect(launch).toBeFocused();
 
-  const emailField=review.getByRole('textbox',{name:'Email',exact:true});
-  if(mobile)await emailField.fill(email);
   await review.getByRole('button',{name:'Continue to travellers',exact:true}).click();
   await expect(review.locator('#booking-traveller-details')).toBeVisible();
   await expect(launch).toHaveCount(0);

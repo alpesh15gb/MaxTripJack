@@ -1,5 +1,6 @@
 import {publicSupplierPolicy,publicSupplierAlerts} from '@/lib/public-supplier-policy';
-import {flightFareRuleRoutes,flightRuleTypes,flightRuleLabels,flightRuleWindow,flightFeeLabels,type FlightRule} from '@/lib/flight-fare-rules';
+import Link from 'next/link';
+import {flightFareRuleRoutes,flightRuleTypes,flightRuleLabels,flightRuleWindow,flightRuleHasAmount,flightFeeLabels,type FlightRule} from '@/lib/flight-fare-rules';
 const FRIENDLY_LABELS: Record<string, string> = {
   amount: "Amount",
   cancellable: "Cancellation allowed",
@@ -52,7 +53,7 @@ function PolicyValue({ value, depth = 0 }: { value: unknown; depth?: number }) {
   return <p className="policy-note">{displayValue("policy", value)}</p>;
 }
 
-function FlightRuleRows({rules}:{rules:FlightRule[]}) {
+function FlightRuleRows({rules,charged=false}:{rules:FlightRule[];charged?:boolean}) {
   return <ol className="flight-policy-bands">{rules.map((rule,index)=><li className="flight-policy-band" key={index}>
     <p className="flight-policy-window">{flightRuleWindow(rule)}</p>
     {rule.policyInfo&&<p className="flight-policy-description">{rule.policyInfo}</p>}
@@ -60,6 +61,7 @@ function FlightRuleRows({rules}:{rules:FlightRule[]}) {
       {rule.amount!==undefined&&<div><dt>Airline fee</dt><dd>{rule.amount.toLocaleString('en-IN',{maximumFractionDigits:20})}</dd></div>}
       {rule.additionalFee!==undefined&&<div><dt>Supplier fee</dt><dd>{rule.additionalFee.toLocaleString('en-IN',{maximumFractionDigits:20})}</dd></div>}
     </dl>}
+    {charged&&!flightRuleHasAmount(rule)&&<p className="flight-policy-amount-unavailable">Penalty amount unavailable. <Link href="/customer-support" target="_blank" rel="noopener noreferrer">Ask support</Link> before paying.</p>}
     {rule.fcs&&<details className="flight-policy-breakdown"><summary>Supplied fee breakdown</summary><dl className="flight-policy-fees">{Object.entries(rule.fcs).map(([key,value])=><div key={key}><dt>{flightFeeLabels[key as keyof typeof flightFeeLabels]}</dt><dd>{value}</dd></div>)}</dl></details>}
   </li>)}</ol>;
 }
@@ -68,8 +70,8 @@ function FlightPolicies({value}:{value:unknown}) {
   const routes=flightFareRuleRoutes(value);
   return <div className="flight-policy-routes">{routes.map(({route,policy})=><article className="flight-policy-route" key={route}>
     <h5>{route.replaceAll('-',' → ')}</h5>
-    <div className="flight-policy-category"><h6>Cancellation</h6>{policy.tfr?.CANCELLATION?<FlightRuleRows rules={policy.tfr.CANCELLATION}/>:<p className="policy-note flight-policy-unavailable">Cancellation charges are unavailable for this route. Do not assume this fare is refundable. {policy.miscInfo?'Read the detailed fare conditions below and contact support if unclear.':'Contact support for the terms before paying.'}</p>}</div>
-    {flightRuleTypes.filter(type=>type!=='CANCELLATION'&&policy.tfr?.[type]).map(type=><details className="flight-policy-category" key={type}><summary>{flightRuleLabels[type]}</summary><FlightRuleRows rules={policy.tfr![type]!}/></details>)}
+    <div className="flight-policy-category"><h6>Cancellation</h6>{policy.tfr?.CANCELLATION?<FlightRuleRows rules={policy.tfr.CANCELLATION} charged/>:<p className="policy-note flight-policy-unavailable">Cancellation charges are unavailable for this route. Do not assume this fare is refundable. {policy.miscInfo?'Read the detailed fare conditions below and contact support if unclear.':'Contact support for the terms before paying.'}</p>}</div>
+    {flightRuleTypes.filter(type=>type!=='CANCELLATION'&&policy.tfr?.[type]).map(type=><details className="flight-policy-category" key={type}><summary>{flightRuleLabels[type]}</summary><FlightRuleRows rules={policy.tfr![type]!} charged={type==='DATECHANGE'}/></details>)}
     {policy.miscInfo&&<details className="flight-policy-category"><summary>Detailed fare conditions</summary>{policy.miscInfo.map((note,index)=><p className="flight-policy-description" key={index}>{note}</p>)}</details>}
   </article>)}
   <p className="policy-note">Fee amounts are shown as supplied. Currency and whether fees apply per person are not specified separately. Read the airline wording; these amounts are not a refund quote.</p>
