@@ -144,7 +144,7 @@ test('package planning passes travel dates and group size to the office enquiry'
   await plan.getByLabel('To', {exact:true}).fill(returning);
   await plan.getByRole('spinbutton', {name:'Travellers', exact:true}).fill('3');
   await expectNoHorizontalOverflow(page);
-  await plan.getByRole('button', {name:'Enquire', exact:true}).click();
+  await plan.getByRole('button', {name:'Request a quote', exact:true}).click();
   await expect(page.getByRole('textbox', {name:'Message', exact:true})).toHaveValue(`Destination: Goa\nTravel dates: ${departure} to ${returning}\nTravellers: 3`);
   await expect(page).toHaveURL(/\/contact\?.*#office-enquiry$/);
   expect(provider.calls.filter(call => call.method !== 'GET')).toHaveLength(0);

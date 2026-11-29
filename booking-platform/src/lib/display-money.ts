@@ -12,3 +12,10 @@ export function displayMoney(minor: number, alwaysShowPaise = false): string {
   if (!Number.isSafeInteger(minor)) return 'Price unavailable';
   return !alwaysShowPaise && minor % 100 === 0 ? wholeInr.format(minor / 100) : inr.format(minor / 100);
 }
+
+/** Shopping estimates (results, deals, date rails) in whole rupees, as on the
+ * major OTAs. Review and payment always use displayMoney, the exact amount. */
+export function estimateMoney(minor: number): string {
+  if (!Number.isSafeInteger(minor)) return 'Price unavailable';
+  return wholeInr.format(Math.round(minor / 100));
+}

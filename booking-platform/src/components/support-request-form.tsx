@@ -26,7 +26,7 @@ export default function SupportRequestForm({ emailHref, travel }: { emailHref: s
   return <section className="help-panel help-request-form" aria-label={travel ? travel.subject : 'Support request form'}>
     <noscript><p><a href={emailHref}>Email our travel desk</a> to send your request.</p></noscript>
     <form hidden={!ready} inert={!ready} method="post" onSubmit={prepareDraft} onChange={() => setDraft(null)}>
-      <label>Full name<input name="name" autoComplete="name" maxLength={100} required placeholder="As shown on your booking"/></label>
+      <label>Full name<input name="name" autoComplete="name" maxLength={100} required placeholder="Your full name"/></label>
       <label>Email address<input type="email" name="email" autoComplete="email" maxLength={254} required placeholder="you@example.com"/></label>
       <label>Phone number (optional)<input type="tel" name="phone" autoComplete="tel" maxLength={32} placeholder="Include your country code"/></label>
       {!travel && <label>Trip confirmation (if booked)<input name="booking" autoCapitalize="characters" maxLength={32} placeholder="Booking reference or airline PNR"/></label>}

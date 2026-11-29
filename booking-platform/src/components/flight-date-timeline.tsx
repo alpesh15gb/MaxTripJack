@@ -4,7 +4,7 @@ import {useCallback, useId, useLayoutEffect, useRef, useState, type KeyboardEven
 import type {FlightTimelineDay} from '@/lib/nearby-flight-dates';
 import {travelDateLabel} from '@/lib/travel-date';
 import {type FareCalendarDay} from '@/lib/fare-calendar-core';
-import {displayMoney} from '@/lib/display-money';
+import {estimateMoney as displayMoney} from '@/lib/display-money';
 
 const weekday = new Intl.DateTimeFormat('en-GB', {weekday: 'short', timeZone: 'UTC'});
 const month = new Intl.DateTimeFormat('en-GB', {month: 'short', timeZone: 'UTC'});

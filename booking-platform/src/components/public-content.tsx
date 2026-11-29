@@ -190,7 +190,7 @@ export async function HomePublicIntro() {
           <div><StitchSymbol name="mail"/><span><strong>Direct email</strong><a href={businessProfile.emailHref}>{businessProfile.email}</a></span></div>
         </div>
         {businessProfile.mapsHref === officeDirectionsHref && <a className="stitch-office-map" href={businessProfile.mapsHref}><span><TravelIcon name="pin" size={16}/> Get directions on Google Maps</span></a>}
-        <div className="stitch-office-actions"><a href={businessProfile.phoneHref}><StitchSymbol name="call" size={16}/>Call our team</a><a href={businessProfile.mapsHref}><StitchSymbol name="location_on" size={16}/>Get directions</a></div>
+        <div className="stitch-office-actions"><a href={businessProfile.phoneHref}><StitchSymbol name="call" size={16}/>Call our team</a>{businessProfile.mapsHref !== officeDirectionsHref && <a href={businessProfile.mapsHref}><StitchSymbol name="location_on" size={16}/>Get directions</a>}</div>
       </section>
       <HomeDesk enabled={Boolean(maxAiGatewayConfiguration()) && conversationConfigured()}/>
     </div>

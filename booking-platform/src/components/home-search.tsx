@@ -110,9 +110,9 @@ function HomeEnquirySearch({product, draft, update}: {
         <label className="home-search-input destina-enquiry-field"><span>{packageTrip ? "Return" : "To"}</span><input aria-label="End date" name="end" type="date" required min={minimumEnd(draft.start)} value={draft.end} onChange={event=>update({end:event.target.value})}/></label>
       </div>
       <label className="home-search-input destina-enquiry-field"><span>Travellers</span><input name="travellers" type="number" min={1} max={50} required value={draft.travellers} onChange={event=>update({travellers:event.target.value})}/></label>
-      <button className="home-search-submit" type="submit"><StitchSymbol name="search" size={19}/>Enquire</button>
+      <button className="home-search-submit is-quote-request" type="submit"><StitchSymbol name="support_agent" size={19}/>Request a quote</button>
     </div>
-    <p className="destina-enquiry-note">Our travel desk will check availability and prepare a quote for your dates.</p>
+    <p className="destina-enquiry-note">Not a live search: our travel desk checks availability and replies with a tailored quote for your dates.</p>
   </Form>;
 }
 

@@ -58,7 +58,7 @@ for (const [tab, topic, title] of [
     await planner.getByLabel('Start date').fill(departure);
     await planner.getByLabel('End date').fill(returning);
     await planner.getByLabel('Travellers', {exact:true}).fill('3');
-    await planner.getByRole('button', {name:'Enquire', exact:true}).click();
+    await planner.getByRole('button', {name:'Request a quote', exact:true}).click();
     await expect(page).toHaveURL(new RegExp('/contact\\?topic=' + topic));
     const message = page.getByRole('region', {name:title}).getByLabel('Message');
     await expect(message).toHaveValue(`Destination: Dubai\nTravel dates: ${departure} to ${returning}\nTravellers: 3`);

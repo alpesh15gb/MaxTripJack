@@ -4,7 +4,7 @@ import {readHotelBrowse,writeHotelBrowse,hotelJourneyUrl} from '@/lib/hotel-jour
 import {emptyHotelFilters,filterHotelResults,hasHotelRateFilters,hotelAmenities,hotelAmenityOptions,hotelBoardLabels,hotelRateFacets,hotelTextFilterKeys,isHotelBoard,knownHotelTotal,lowestMatchingHotelRate,nextHotelCancellationChange,selectedHotelAmenities,stayNights,type HotelAmenityId,type HotelResult,type HotelStayContext} from '@/lib/hotel-results';
 import {travelDateLabel} from '@/lib/travel-date';
 import HotelPropertyMedia,{type HotelMetadataStatus} from './hotel-property-media';
-import {money} from './booking-flight-card';
+import {estimateMoney as money} from '@/lib/display-money';
 import {TravelIcon} from './travel-icon';
 import {StitchSymbol} from './stitch-symbol';
 import type {AvailableHotelOption} from './hotel-room-view';

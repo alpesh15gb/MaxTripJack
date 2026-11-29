@@ -48,7 +48,7 @@ test('flight decision has an explicit next action and reversible fare choice',as
  await expect(fareCards).toHaveCount(2);
  await expect(fareDialog.getByRole('combobox')).toHaveCount(0);
  await expect(fareDialog.getByRole('button',{name:'Check fare & continue',exact:true})).toHaveCount(2);
- await expect(card).toContainText('₹7,200.50');
+ await expect(card).toContainText('₹7,201');
  await expect(card.getByRole('heading',{name:'Flight details and fare options'})).toBeFocused();
  await expect(card.getByText('Check final prices, fees, meals and seat options at review.',{exact:true})).toBeVisible();
  await expect(fareDialog.getByRole('heading',{name:'Flight details and fare options'})).toHaveCSS('color','rgb(255, 255, 255)');

@@ -1,6 +1,6 @@
 import {test,expect,expectNoHorizontalOverflow,capture} from './fixtures';
 
-test('office navigation keeps its decorative arrow and booking help links are reachable',async({page,provider},testInfo)=>{
+test('office navigation is a plain internal link and booking help links are reachable',async({page,provider},testInfo)=>{
   await page.goto('/book');
   await expect(page.getByRole('contentinfo')).toBeVisible();
   const directory = page.locator('.concierge-mobile-directory > summary');
@@ -8,13 +8,8 @@ test('office navigation keeps its decorative arrow and booking help links are re
   const office=page.getByRole('link',{name:'Visit our office',exact:true});
   await expect(office).toHaveAttribute('href','/office');
   await expect(office).toHaveText('Visit our office');
-  const officeIcon=office.locator('svg');
-  await expect(officeIcon).toHaveAttribute('aria-hidden','true');
-  await expect(officeIcon).toHaveAttribute('width','14');
-  await expect(office.locator('span')).toHaveText('');
-  await expect(officeIcon.locator('path')).toHaveAttribute('d','M7 17 17 7M7 7h10v10');
-  await page.addStyleTag({content:'.travel-business-nav span{font-family:monospace!important}'});
-  await expect(officeIcon).toBeVisible();
+  // An internal page link: no external-link arrow.
+  await expect(office.locator('svg')).toHaveCount(0);
   await expect(office).toHaveAccessibleName('Visit our office');
   const help=page.getByRole('complementary',{name:'Your journey summary'});
   await expect(help.getByRole('link',{name:'Get booking help'})).toHaveAttribute('href','/customer-support');

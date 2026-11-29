@@ -15,8 +15,8 @@ test('fare comparison preserves distinct offers, orders comparable totals and sh
  const card=page.locator('.flight-shopping-list .live-flight-card');await expect(card).toHaveCount(1);
  await card.locator('.fare-comparison-trigger').click();
  const offers=card.locator('.fare-option');await expect(offers).toHaveCount(4);
- await expect(offers.nth(0)).toContainText('Standard fare');await expect(offers.nth(0)).toContainText('₹3,248.50');
- await expect(offers.nth(1)).toContainText('₹3,261.50');await expect(offers.nth(2)).toContainText('₹7,799.50');await expect(offers.nth(3)).toContainText('Price at review');
+ await expect(offers.nth(0)).toContainText('Standard fare');await expect(offers.nth(0)).toContainText('₹3,249');
+ await expect(offers.nth(1)).toContainText('₹3,262');await expect(offers.nth(2)).toContainText('₹7,800');await expect(offers.nth(3)).toContainText('Price at review');
  await expect(offers.nth(1)).toContainText('+₹13 vs lowest shown fare');
  await expect(offers.nth(1).locator('.fare-difference').first()).toContainText('25 Kg');
  await expect(offers.nth(1)).toContainText('Differs in checked baggage, cancellation');
@@ -161,7 +161,7 @@ test('a five-digit fare stays clear of its action on narrow screens',async({page
  await page.goto('/book?'+new URLSearchParams({product:'FLIGHT',from:'BOM',to:'DEL',date:departure,adults:'1',autoSearch:'1'}));
  const summary=page.locator('#booking-results .live-flight-card .fare-comparison-trigger');
  const price=summary.locator('.flight-price-amount'), action=summary.locator('.choose-fare-label');
- await expect(price).toHaveText('₹16,102.13');
+ await expect(price).toHaveText('₹16,102');
  const logo=page.locator('#booking-results .live-flight-card .airline-logo');
  await expect(logo).toHaveCSS('background-color','rgb(120, 22, 48)');
  await expect.poll(()=>logo.locator('img').evaluate(image=>(image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);

@@ -7,7 +7,12 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   images: { formats: ["image/avif", "image/webp"], minimumCacheTTL: 2592000 },
   async redirects() {
-    return [{source:"/terms-and-conditions",destination:"/terms-of-use",permanent:true}];
+    return [
+      {source:"/terms-and-conditions",destination:"/terms-of-use",permanent:true},
+      // There is no activities catalogue: these routes go to the activity enquiry rather than a 404.
+      {source:"/activities",destination:"/contact?topic=activity#office-enquiry",permanent:false},
+      {source:"/tours",destination:"/contact?topic=activity#office-enquiry",permanent:false},
+    ];
   },
   async rewrites() {
     // Root-level sitemap URLs cover both hotel and flight page directories.

@@ -45,6 +45,7 @@ export default async function FlightRouteDirectory({page=1,query=''}:{page?:numb
       <section className="reference-product-panel" aria-label="Explore travel">
         <ReferenceProductNav active="flights"/>
         <div className="reference-package-controls">
+          <p className="reference-product-note"><strong>Live flight search</strong> Choose airports, dates and travellers to compare current fares.</p>
           {q && <Link href="/flights/routes">Clear search</Link>}
           <Link className="reference-product-action" href="/book?product=FLIGHT">Search flights <TravelIcon name="arrow" size={18}/></Link>
         </div>

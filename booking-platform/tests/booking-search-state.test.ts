@@ -62,3 +62,8 @@ test('AI result preferences are bounded display fields attached only to an owned
  }
  assert.deepEqual(params(safeAccountReturn(bookingSearchUrl(criteria,today)!)),{product:'FLIGHT'});
 });
+test('a hotel URL may name the review or guests step, nothing else',()=>{
+  const base={product:'HOTEL',city:'Goa',hotelIds:'10001',date:'2030-01-10',end:'2030-01-12',adults:'2',browseSearch:'11111111-1111-4111-8111-111111111111',stay:'10001'};
+  for(const step of ['review','guests'])assert.equal(bookingSearchPrefill({...base,stayStep:step},today).stayStep,step);
+  assert.equal(bookingSearchPrefill({...base,stayStep:'payment'},today).searchInvalid,'1');
+});

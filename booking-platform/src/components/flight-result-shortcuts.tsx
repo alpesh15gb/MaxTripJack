@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { durationLabel, type Flight, type FlightFare } from '@/lib/booking-presentation';
-import { displayMoney } from '@/lib/display-money';
+import { estimateMoney as displayMoney } from '@/lib/display-money';
 import { flightArrivalKey, flightResultShortcuts, flightSortChoices, type FlightSort } from '@/lib/flight-result-shortcuts';
 import { TravelIcon } from './travel-icon';
 

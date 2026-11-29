@@ -175,7 +175,7 @@ test('each drawer fare card is the one action that reviews that fare', async ({p
   await expect(timeline).toContainText('DEL');
   await expect(drawer.getByRole('combobox')).toHaveCount(0);
   await expect(drawer.locator('.drawer-fare-footer')).toHaveCount(0);
-  await expect(flexible).toContainText('₹7,200.50');
+  await expect(flexible).toContainText('₹7,201');
   await action.scrollIntoViewIfNeeded();
   await expect(action).toBeInViewport();
   await page.screenshot({path:info.outputPath('flight-drawer-viewport.png'),animations:'disabled'});

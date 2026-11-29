@@ -35,7 +35,7 @@ export function bookingSearchPrefill(query:Record<string,string|string[]|undefin
   if(result.flightAirlineQuery!==undefined){result.flightAirlineQuery=result.flightAirlineQuery.trim();if(result.flightAirlineQuery.length<2)invalid=true;}
   if(result.stay&&!/^\d{1,30}$/.test(result.stay))invalid=true;
   if(result.gallery&&result.gallery!=='1')invalid=true;
-  if(result.stayStep&&result.stayStep!=='review')invalid=true;
+  if(result.stayStep&&result.stayStep!=='review'&&result.stayStep!=='guests')invalid=true;
   if(result.resumeReview&&!['0','1'].includes(result.resumeReview))invalid=true;
   if(result.cabin&&!['ECONOMY','PREMIUM_ECONOMY','BUSINESS','FIRST'].includes(result.cabin))invalid=true;
   if(result.hotelIds&&!/^\d+(,\d+){0,99}$/.test(result.hotelIds))invalid=true;

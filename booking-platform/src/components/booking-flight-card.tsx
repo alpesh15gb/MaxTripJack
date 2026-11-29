@@ -4,7 +4,7 @@ import FareOptionsRail from './fare-options-rail';
 import FlightSegmentDetails from './flight-segment-details';
 import { TravelIcon } from './travel-icon';
 import { durationLabel, flightStops, groupLabel, journeyMinutes, refundLabel, type Flight, type FlightFare, type FlightSegment } from '@/lib/booking-presentation';
-import { displayMoney } from '@/lib/display-money';
+import { displayMoney, estimateMoney } from '@/lib/display-money';
 import { comparableFareEstimate, haveComparableCurrency, orderFareOffers } from '@/lib/fare-display';
 import { airportDecisionLabel, baggageDecisionLabel, fareDecisionDetails, fareDecisionLabel, lowestComparableFare } from '@/lib/flight-decision';
 import { connectionLabel, segmentDurationLabel } from '@/lib/flight-duration';
@@ -200,7 +200,7 @@ export default function BookingFlightCard({
     ? `${first.da.city} → ${last.aa.city}` : `${first.da.code} → ${last.aa.code}`;
 
   const priceSummary = <strong id={priceId}>{noCompatibleFare ? 'No compatible fare' : estimate === null ? 'Price at review' : <>
-    {!readOnly && offers.length > 1 && <span className="flight-price-from">From </span>}<span className="flight-price-amount">{money(estimate)}</span>
+    {!readOnly && offers.length > 1 && <span className="flight-price-from">From </span>}<span className="flight-price-amount">{readOnly ? money(estimate) : estimateMoney(estimate)}</span>
     {!readOnly && <span className="flight-result-currency" aria-hidden="true">INR</span>}
   </>}
     {noCompatibleFare ? <small>These fares do not match your outbound selection.</small> : <>
@@ -212,7 +212,7 @@ export default function BookingFlightCard({
   const fareCards = showFares && <div className="fare-comparison-options">
     {offers.length === 0 && <p className="muted">No fare options were supplied for this flight.</p>}
     {offers.length > 0 && <FareOptionsRail
-      options={fareChoices.map(({name, price, compatible}) => [name, price === null ? 'Price at review' : money(price), !compatible && 'Incompatible fare'].filter(Boolean).join(' · '))}
+      options={fareChoices.map(({name, price, compatible}) => [name, price === null ? 'Price at review' : estimateMoney(price), !compatible && 'Incompatible fare'].filter(Boolean).join(' · '))}
       locked={busy}
       readOnly={readOnly}
     >{fareChoices.map(({fare, name: fareName, price, compatible}, index) => {
@@ -243,7 +243,7 @@ export default function BookingFlightCard({
           {eligibility && <p className="muted">{eligibility}</p>}
         </div>
         <div className="fare-option-action">
-          <strong>{price !== null ? money(price) : 'Price at review'}</strong>
+          <strong>{price !== null ? estimateMoney(price) : 'Price at review'}</strong>
           <small>{price !== null ? 'All travellers · estimated total' : 'Total for all travellers'}</small>
         </div>
       </div>;
@@ -258,12 +258,12 @@ export default function BookingFlightCard({
         <div className="fare-option-heading">
           <h4 id={fareHeadingId} tabIndex={-1}>{fareName}</h4>
           <div className="fare-card-estimate">
-            <strong>{price === null ? 'Price at review' : money(price)}</strong>
+            <strong>{price === null ? 'Price at review' : estimateMoney(price)}</strong>
             <small>{price === null ? 'All travellers' : 'Estimated total · all travellers'}</small>
           </div>
           {offers.length > 1 && price !== null && <SeatsLeft fare={fare} scope={seatInventoryScope}/>}
           {showBaseline && (fare.id === baseline?.id || difference > 0) && <p className="fare-price-comparison">
-            {difference > 0 ? `+${money(difference)} vs lowest shown fare` : 'Lowest shown estimate'}
+            {difference > 0 ? `+${estimateMoney(difference)} vs lowest shown fare` : 'Lowest shown estimate'}
           </p>}
         </div>
         <dl className="fare-decision-dimensions">
@@ -280,7 +280,7 @@ export default function BookingFlightCard({
         </div>}
         <div className={`fare-option-action${offers.length === 1 ? ' drawer-single-fare-action' : ''}`}>
           {offers.length === 1 && <div className="drawer-fare-total">
-            <strong>{price === null ? 'Price at review' : money(price)}</strong>
+            <strong>{price === null ? 'Price at review' : estimateMoney(price)}</strong>
             <small>{price === null ? 'Total for all travellers' : 'Estimated total for all travellers'}</small>
           </div>}
           {checking && <p ref={checkingStatus} className="booking-selection-status" role="status">Checking current fare… Price and availability are not confirmed yet.</p>}

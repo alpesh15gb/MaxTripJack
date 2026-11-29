@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import {useEffect, useState} from 'react';
 import {supportQuestions} from '@/lib/support-faq';
-import {displayMoney} from '@/lib/display-money';
+import {estimateMoney} from '@/lib/display-money';
 import {StitchSymbol} from './stitch-symbol';
 
 const cityNames: Record<string, string> = {HYD: 'Hyderabad', DEL: 'New Delhi', BOM: 'Mumbai', GOI: 'Goa', DXB: 'Dubai', BLR: 'Bengaluru', MAA: 'Chennai'};
@@ -28,7 +28,7 @@ export function HomeFlightDeals() {
       return <li key={deal.from + deal.to}><Link href={`/book?${search}`}>
         <span className="destina-deal-route"><strong>{cityNames[deal.from] ?? deal.from}</strong><StitchSymbol name="arrow_forward" size={14}/><strong>{cityNames[deal.to] ?? deal.to}</strong></span>
         <span className="destina-deal-meta">One way · {dayLabel.format(new Date(`${deal.date}T00:00:00Z`))} · Economy</span>
-        <span className="destina-deal-price"><small>from</small> {displayMoney(deal.minor)}</span>
+        <span className="destina-deal-price"><small>from</small> {estimateMoney(deal.minor)}</span>
       </Link></li>;
     })}</ul>
     <p className="destina-deal-note">Fares are for one adult, seen in recent Max Travel searches. Prices change often; the final price is confirmed at review.</p>

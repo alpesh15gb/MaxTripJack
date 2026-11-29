@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {displayMoney} from '../src/lib/display-money';
+import {displayMoney,estimateMoney} from '../src/lib/display-money';
 import {comparableFareEstimate,haveComparableCurrency,orderFareOffers} from '../src/lib/fare-display';
 
 test('transactional INR shows paise exactly and drops .00 for whole rupees',()=>{
@@ -25,4 +25,10 @@ test('missing, fractional, nonpositive and nonfinite estimates stay unpriced in 
  const offers=[{id:'missing'},{id:'null',customerEstimateMinor:null},{id:'nan',customerEstimateMinor:NaN},{id:'zero',customerEstimateMinor:0},{id:'negative',customerEstimateMinor:-1},{id:'fraction',customerEstimateMinor:1.1},{id:'valid',customerEstimateMinor:100}];
  assert.deepEqual(orderFareOffers(offers,'INR').map(o=>o.id),['valid','missing','null','nan','zero','negative','fraction']);
  for(const offer of offers.slice(0,-1))assert.equal(comparableFareEstimate(offer,'INR'),null);
+});
+
+test('shopping estimates round to whole rupees while transactional amounts stay exact',()=>{
+ for(const [amount,label] of [[314853,'₹3,149'],[243841,'₹2,438'],[60960,'₹610'],[10000,'₹100'],[0,'₹0']] as const)assert.equal(estimateMoney(amount),label);
+ assert.equal(displayMoney(314853),'₹3,148.53');
+ for(const amount of [NaN,1.5])assert.equal(estimateMoney(amount),'Price unavailable');
 });

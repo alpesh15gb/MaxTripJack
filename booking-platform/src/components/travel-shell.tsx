@@ -7,7 +7,6 @@ import {BrandLogo} from "./brand-logo";
 import {FooterSocialIcon} from "./footer-social-icon";
 import {footerPolicyLinks,footerSocialLinks} from "@/lib/footer-links";
 import {useCompanyProfile} from "./company-profile-context";
-import {TravelIcon} from "./travel-icon";
 import {StitchSymbol} from "./stitch-symbol";
 import {MaxAiFooterAction} from "./max-ai-assistant";
 import "./package-navigation.css";
@@ -42,7 +41,7 @@ export function TravelFooter({contactEmail}: {contactEmail?: string} = {}) {
         <div><h2>Contact us</h2><Link href="/customer-support">Customer Support</Link><Link href="/customer-support/faq">Help / FAQ</Link><Link href="/customer-support/request">Raise a support request</Link><a href={contactEmail ? `mailto:${contactEmail}` : company.emailHref}>Email us</a>
           <a className="destina-footer-call" href={company.phoneHref}><StitchSymbol name="call" size={18}/><span><small>{company.address.addressLocality}</small><strong>{company.phone}</strong></span></a><span>{company.hours.display}</span>
         </div>
-        <div><h2>About</h2><Link href="/about">About MaxTravel</Link><Link href="/office">Visit our office <span aria-hidden="true"><TravelIcon name="arrow-up-right" size={14}/></span></Link><Link href="/contact?topic=partner#office-enquiry">Become a partner</Link><FooterPolicyLinks/></div>
+        <div><h2>About</h2><Link href="/about">About MaxTravel</Link><Link href="/office">Visit our office</Link><Link href="/contact?topic=partner#office-enquiry">Become a partner</Link><FooterPolicyLinks/></div>
         <div><h2>Other services</h2><Link href="/account">My Account</Link><Link href="/my-trips">Find My Trip</Link><Link href="/packages">Holiday packages</Link><Link href="/visa-guide">Visa assistance</Link><Link href="/travel-insurance-guide">Travel insurance</Link><Link href="/contact?topic=bus#office-enquiry">Bus enquiries</Link><Link href="/flight-booking-guide#section-4">Flight check-in help</Link></div>
         <div><h2>Payment methods</h2><p>Available payment methods are shown at checkout.</p><Link href="/pricing-transparency">How pricing and payments work</Link></div>
       </div>

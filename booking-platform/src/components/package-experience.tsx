@@ -35,7 +35,7 @@ function PackageEnquirySearch() {
     <label>From<input name="start" type="date" min={today} value={start} onChange={event=>setStart(event.target.value)} required/></label>
     <label>To<input name="end" type="date" min={start || today} required/></label>
     <label>Travellers<input name="travellers" type="number" min={1} max={50} defaultValue={2} required/></label>
-    <button className="reference-product-action" type="submit">Enquire <TravelIcon name="arrow" size={17}/></button>
+    <button className="reference-product-action" type="submit">Request a quote <TravelIcon name="arrow" size={17}/></button>
   </form>;
 }
 

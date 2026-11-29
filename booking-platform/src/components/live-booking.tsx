@@ -373,6 +373,13 @@ function LiveBookingWorkspace({prefill={},routePrefill,adoptRoute,checkoutConfig
   const [selection,setSelection]=useState<Selection|null>(null),[payment,setPayment]=useState<Payment|null>(null);
   const [paymentUncertain,setPaymentUncertain]=useState(false),[needsReview,setNeedsReview]=useState(false);
   const enteringTravellers=travellersStep||Boolean(payment)||paymentUncertain;
+  // Keep a hotel's URL step in line with the screen: review, then guests & payment.
+  useEffect(()=>{
+    if(quote?.product!=='HOTEL')return;
+    const url=new URL(window.location.href),current=url.searchParams.get('stayStep'),next=enteringTravellers?'guests':'review';
+    if(!current||current===next)return;
+    url.searchParams.set('stayStep',next);window.history.replaceState(window.history.state,'',url.pathname+url.search);
+  },[quote,enteringTravellers]);
   const searchForm=useRef<HTMLFormElement>(null),checkoutForm=useRef<HTMLFormElement>(null);
   const searchFocusFrame=useRef<number|null>(null);
   const autoSearchStarted=useRef(false),operation=useRef(0),requestController=useRef<AbortController|null>(null),busyRef=useRef(false);
@@ -1297,7 +1304,7 @@ const top=pending.getBoundingClientRect().top+window.scrollY;window.scrollTo({to
       const sourceSearchId=hotel?.originSearchId??results?.searchId;
       if(!hotel||!sourceSearchId||params.get('browseSearch')!==sourceSearchId){if(results)window.history.replaceState(null,'',hotelJourneyUrl(results.searchId));setRoomView(false);setGalleryOpen(false);setMessage('This property is not in your current search. Search again to continue.');return;}
       setRoomView(true);
-      if(params.get('stayStep')==='review'){window.history.replaceState(null,'',hotelJourneyUrl(sourceSearchId,id));setMessage('Select a room rate to check the current price and conditions again.');}
+      if(params.get('stayStep')==='review'||params.get('stayStep')==='guests'){window.history.replaceState(null,'',hotelJourneyUrl(sourceSearchId,id));setMessage('Select a room rate to check the current price and conditions again.');}
       if(rooms?.hid!==id||rooms.searchId!==sourceSearchId){setRooms({searchId:sourceSearchId,hid:id,name:hotel.name,options:[],property:hotel.property});void loadHotelRooms(hotel,sourceSearchId);}
     }
     window.addEventListener('popstate',restore);return()=>window.removeEventListener('popstate',restore);
@@ -1338,7 +1345,7 @@ const top=pending.getBoundingClientRect().top+window.scrollY;window.scrollTo({to
       if(prefill.stay&&!hotel){setMessage('This property is not in this search. Choose another stay.');window.history.replaceState(null,'',hotelJourneyUrl(snapshot.searchId));}
       if(hotel){setRooms({searchId:snapshot.searchId,hid:hotel.tjHotelId,name:hotel.name,options:[],property:hotel.property});setRoomView(true);setGalleryOpen(prefill.gallery==='1');void loadHotelRooms(hotel,snapshot.searchId);}
       else restoreRoomReturn.current=true;
-      if(prefill.stayStep==='review')setMessage('Your property is restored. Select a room rate to check the latest price and conditions again.');
+      if(prefill.stayStep==='review'||prefill.stayStep==='guests')setMessage('Your property is restored. Select a room rate to check the latest price and conditions again.');
     }).catch(error=>{if(active&&!controller.signal.aborted&&generation===operation.current){setFreshSearchRequired(true);setMessage(error instanceof Error?error.message:'This search could not be restored. Search again.');}}).finally(()=>{if(active&&generation===operation.current)setSnapshotLoading(false);});},0);
     return()=>{active=false;controller.abort();clearTimeout(timer);snapshotRead.current=false;};
     // Initial route restoration runs once per mounted account identity.
