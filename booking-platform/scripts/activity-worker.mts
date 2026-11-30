@@ -30,7 +30,7 @@ try {
       if (!(await pool.query(reserveActivitySql, [row.id, lease])).rowCount || stopping) continue;
       phase = 'dispatching';
       const response = await fetch(url, {method: 'POST', redirect: 'error', signal: AbortSignal.timeout(CRM_HTTP_TIMEOUT_MS), headers, body});
-      if (!response.ok) { await response.body?.cancel().catch(() => {}); throw Error('Safar rejected activity delivery.'); }
+      if (!response.ok) { await response.body?.cancel().catch(() => {}); console.warn('Safar refused website activity', {eventId: row.id, httpStatus: response.status, attempt: row.attempts + 1}); throw Error('Safar rejected activity delivery.'); }
       const receipt = await readActivityReceipt(response, {eventId: row.id, environment});
       phase = 'acknowledging';
       await pool.query(deliveredActivitySql, [row.id, lease, receipt.recordId]);

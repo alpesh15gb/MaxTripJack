@@ -135,6 +135,7 @@ services:
         format: raw
   app:
     <<: *booking
+    restart: unless-stopped
     ports: ['127.0.0.1:$app_port:3000']
     # Max AI's provider runs on this server, as for the live app.
     extra_hosts: ['host.docker.internal:host-gateway']
@@ -145,9 +146,11 @@ services:
       retries: 20
   booking-worker:
     <<: *booking
+    restart: unless-stopped
     command: [node, --conditions=react-server, --import, ./scripts/standalone-server.mjs, dist/booking-worker.mjs]
   activity-worker:
     <<: *booking
+    restart: unless-stopped
     command: [node, --conditions=react-server, --import, ./scripts/standalone-server.mjs, dist/activity-worker.mjs]
 volumes:
   database:
