@@ -56,6 +56,22 @@ test('the guide keeps Max AI in the footer on mobile and restores focus there', 
   await expectNoHorizontalOverflow(page);
 });
 
+test('flight cards that share one results page show that link once, without a repeated action', async ({page, provider}) => {
+  const href = `/book?product=FLIGHT&flightSearch=${searchId}`;
+  const card = (id: string, title: string) => ({id, type: 'flight' as const, title, subtitle: `${departure} · DEL → BOM`, details: ['Non-stop'], priceMinor: 257928, currency: 'INR' as const, basis: 'Estimated total for 1 traveller', action: {label: 'Compare flights and fares', href}});
+  provider.overrides[endpoint] = {body: answer({reply: 'Here are the lowest fares I found.', cards: [card('a', 'Air India Express'), card('b', 'Air India'), card('c', 'Alliance Air')],
+    actions: [{label: 'Compare flights and fares', href}, {label: 'Ask our travel team', href: '/contact'}]})};
+  await page.goto('/');
+  await open(page);
+  await message(page, 'Delhi to Mumbai on the 22nd');
+  const reply = panel(page).locator('.max-ai-message--assistant').last();
+  await expect(reply.getByRole('article')).toHaveCount(3);
+  await expect(reply.getByRole('article').getByRole('link')).toHaveCount(0);
+  await expect(reply.getByRole('link', {name: 'Compare flights and fares'})).toHaveCount(1);
+  await expect(reply.getByRole('link', {name: 'Compare flights and fares'})).toHaveAttribute('href', href);
+  await expect(reply.getByRole('link', {name: 'Ask our travel team'})).toHaveCount(1);
+});
+
 test('Max AI shows real-result contracts and only server-authored local handoffs', async ({page, provider}, info) => {
   provider.overrides[endpoint] = {body: answer({reply: 'These are the options returned for your dates. Review current availability and terms before booking.', cards: [
     {id: 'flight-1', type: 'flight', title: 'IndiGo · Mumbai to New Delhi', subtitle: `${departure} · BOM → DEL`, details: ['09:15–11:25 · 2h 10m', 'Non-stop · Economy'], priceMinor: 654000, currency: 'INR', basis: 'Estimated total for 1 traveller', action: {label: 'Compare flight fares', href: `/book?product=FLIGHT&flightSearch=${searchId}`}},

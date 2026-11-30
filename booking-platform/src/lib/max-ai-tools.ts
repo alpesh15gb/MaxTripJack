@@ -48,9 +48,9 @@ const schemas={
 };
 export type MaxAiToolName=keyof typeof schemas;
 const descriptions:Record<MaxAiToolName,string>={
-  lookup_airports:'Find actual airport codes for a user-provided city or airport. Ask the user to choose if airports are ambiguous; never substitute a nearby airport without asking.',
+  lookup_airports:'Find actual airport codes for a user-provided city or airport. For a city with one clearly main airport, use it and mention the alternatives; ask only when no airport is clearly main. Never replace an airport the user named.',
   lookup_destinations:'Find actual hotel destination region IDs for a user-provided place. Ask which city/country when multiple matches are plausible.',
-  lookup_nationalities:'Find the supplier nationality ID for the nationality stated by the user. Do not infer nationality from location or phone number.',
+  lookup_nationalities:'Find the supplier nationality ID for the nationality stated by the user, or for Indian when none is stated (say so in the reply). Do not infer another nationality from location or phone number.',
   search_flights:'Search live flight availability with MaxTravel customer prices. Use confirmed airport codes, dates, traveller counts and cabin. Ask for missing facts before calling. One-way, return or multi-city supported. Multi-city requires legs and from/to/date matching the first leg; no returnDate with legs. Prices in separate return groups and maxTotalRupees are per-leg party estimates, not a combined return fare. Sort only known data. airlineQuery applies to all segments. COMBO nonstop/duration filters cannot be established; disclose this limitation.',
   search_hotels:'Search live hotel availability for a destination ID returned by lookup_destinations, confirmed check-in/out, per-room adult counts and child ages, and nationality ID returned by lookup_nationalities. Searches one bounded destination page; never claim exhaustive city inventory. For more results use only the nextCursor returned by the preceding search, retaining region/dates/rooms/nationality.',
   find_packages:'Read the currently published holiday-package catalogue. Optional query filters destination/title. Package indicative prices and availability are not a confirmed reservation.',

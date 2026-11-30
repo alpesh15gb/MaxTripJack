@@ -239,7 +239,7 @@ export default function BookingFlightCard({
             <li>{refundLabel(fare.fD.ADULT?.rT)}</li>
           </ul>
           {passengerBaggage}
-          {fare.fD.ADULT?.cc && <p className="muted">Cabin: {fare.fD.ADULT.cc.replaceAll('_', ' ')}</p>}
+          {fare.fD.ADULT?.cc && <p className="muted">Cabin: {fare.fD.ADULT.cc.replaceAll('_', ' ').toLowerCase().replace(/\b\w/g, letter => letter.toUpperCase())}</p>}
           {eligibility && <p className="muted">{eligibility}</p>}
         </div>
         <div className="fare-option-action">

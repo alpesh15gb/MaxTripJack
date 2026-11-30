@@ -79,11 +79,16 @@ const practicalAmenities=[
  {id:'parking',label:'Parking',matches:(text:string)=>/\bparking\b/.test(text)},
  {id:'pool',label:'Swimming pool',matches:(text:string)=>/\bswimming pools?\b|\b(?:indoor|outdoor|children s|kids) pools?\b|^pools?$/.test(text)},
  {id:'restaurant',label:'Restaurant',matches:(text:string)=>/\brestaurants?\b/.test(text)},
- {id:'fitness',label:'Fitness facilities',matches:(text:string)=>/\bfitness cent(?:re|er)\b|\bgym(?:nasium)?\b/.test(text)},
+ {id:'fitness',label:'Fitness facilities',matches:(text:string)=>/\bfitness (?:cent(?:re|er)|facilit(?:y|ies)|room|studio)\b|\bgym(?:nasium)?\b/.test(text)},
  {id:'air-conditioning',label:'Air conditioning',matches:(text:string)=>/\bair condition(?:ing|ed)\b|\baircon\b/.test(text)},
 ] as const;
 export type HotelAmenityId=typeof practicalAmenities[number]['id'];
 const comparableText=(value:string)=>value.normalize('NFKD').replace(/\p{M}/gu,'').toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+/** One key per amenity meaning: "Pool" and "Swimming Pool", or "Wi-Fi" and "Wifi", are the same amenity. */
+export function amenityKey(value:string):string{
+ const text=comparableText(value);
+ return practicalAmenities.find(item=>item.matches(text))?.id??text.replace(/\s+/g,'');
+}
 /** Stable public preference IDs keep tab-local storage small; no supplier payload is persisted. */
 export function selectedHotelAmenities(value:string|undefined):HotelAmenityId[]{
  const requested=new Set((value??'').slice(0,150).split(','));
@@ -115,8 +120,8 @@ export function stayNights(context:HotelStayContext|null):number|null{
 export function hotelAmenities(items:unknown=[]):string[]{
  const seen=new Set<string>();
  return hotelStringList(items).filter(item=>{
-  const key=item.toLocaleLowerCase();
-  if(seen.has(key)||/\b(?:no|not|without|unavailable|unprovided)\b/i.test(item))return false;
+  const key=amenityKey(item);
+  if(!key||seen.has(key)||/\b(?:no|not|without|unavailable|unprovided)\b/i.test(item))return false;
   seen.add(key);return true;
  });
 }

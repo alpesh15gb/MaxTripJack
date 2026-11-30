@@ -19,7 +19,9 @@ export default function HotelGallery({name,photos,metadataStatus='ready',emptyDe
  const fail=(url:string)=>setFailed(current=>current.includes(url)?current:[...current,url]);
  const move=(direction:number)=>setIndex((activeIndex+direction+valid.length)%valid.length);
  const show=(next:number,trigger:HTMLButtonElement)=>{opener.current=trigger;setIndex(next);onOpenChange(true);};
- const alt=(caption:unknown,i:number)=>hotelPhotoCaption(caption)?`${name} · ${hotelPhotoCaption(caption)}`:`${name} · property photo ${i+1}`;
+ // A caption shared by several photos ("Lobby") is numbered so each image has its own description.
+ const captionCount=(caption:string)=>valid.filter(photo=>hotelPhotoCaption(photo.caption)===caption).length;
+ const alt=(caption:unknown,i:number)=>{const text=hotelPhotoCaption(caption);return text?`${name} · ${text}${captionCount(text)>1?` (photo ${i+1})`:''}`:`${name} · property photo ${i+1}`;};
  const preview=valid.slice(0,expandedMosaic?5:3);
  return <div className="stay-gallery">
   {valid.length?<div className={`stay-photo-mosaic${valid.length===1?' is-single':valid.length===2?' is-pair':''}`} data-preview-count={expandedMosaic?preview.length:undefined}>

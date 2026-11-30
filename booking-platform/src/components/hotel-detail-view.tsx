@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState,type MouseEvent} from 'react';
 import '@/app/hotel-detail.css';
 import {hotelRoomLabel,hotelCancellationLabel,type HotelPropertyDetails} from '@/lib/hotel-presentation';
-import {stayNights,type HotelStayContext} from '@/lib/hotel-results';
+import {amenityKey,stayNights,type HotelStayContext} from '@/lib/hotel-results';
 import {travelDateLabel} from '@/lib/travel-date';
 import HotelGallery from './hotel-gallery';
 import type {HotelMetadataStatus} from './hotel-property-media';
@@ -49,7 +49,7 @@ export function groupHotelRoomRates(options:AvailableHotelOption[]){
 function distinctPropertyAmenities(values:string[]=[]){
  const seen=new Set<string>();
  return values.map(value=>value.trim()).filter(value=>{
-  const key=value.toLocaleLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+  const key=amenityKey(value);
   if(!key||seen.has(key))return false;
   seen.add(key);return true;
  });

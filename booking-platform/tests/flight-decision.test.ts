@@ -46,7 +46,9 @@ test('public airport names survive account handoff while unknown private metadat
 
 test('unitless baggage quantities are qualified without inventing kilograms or pieces',()=>{
  for(const value of ['5',5,'0','5 / 10','5.5'])assert.equal(baggageDecisionLabel(value),`${value} (unit not supplied)`);
- for(const value of ['7 Kg','15KG','1 Piece','No allowance','Included as per airline'])assert.equal(baggageDecisionLabel(value),value);
+ for(const value of ['1 Piece','No allowance','Included as per airline'])assert.equal(baggageDecisionLabel(value),value);
+ // Kilograms get one spelling whatever the supplier sends.
+ for(const value of ['7 Kg','7KG','7 kgs','7 Kilograms'])assert.equal(baggageDecisionLabel(value),'7 Kg');
  for(const value of [null,undefined,{},'',NaN,-1])assert.equal(baggageDecisionLabel(value),'Not supplied');
 });
 
@@ -59,7 +61,7 @@ test('numeric public baggage survives handoff as raw text without inferred units
 test('same-named fares at different prices are told apart by what differs between them',()=>{
  const base={id:'a',fareIdentifier:'CORPORATE',customerEstimateMinor:100,fD:{ADULT:{rT:0,bI:{iB:'15 Kg',cB:'7 Kg'}}}};
  const offers=[base,{...base,id:'b',customerEstimateMinor:200,fD:{ADULT:{rT:1,bI:{iB:'25 Kg',cB:'7 Kg'}}}},{...base,id:'c',customerEstimateMinor:300,fD:{ADULT:{rT:1,bI:{iB:'25 Kg',cB:'7 Kg'}}}}];
- assert.deepEqual(offers.map(offer=>fareDecisionLabel(offer,offers)),['Corporate fare · 15 Kg checked','Corporate fare · 25 Kg checked','Corporate fare · 25 Kg checked']);
+ assert.deepEqual(offers.map(offer=>fareDecisionLabel(offer,offers)),['Corporate fare · 15 Kg checked · Non-refundable','Corporate fare · 25 Kg checked · Refundable','Corporate fare · 25 Kg checked · Refundable']);
  const refunds=[base,{...base,id:'d',customerEstimateMinor:250,fD:{ADULT:{rT:1,bI:{iB:'15 Kg',cB:'7 Kg'}}}}];
  assert.deepEqual(refunds.map(offer=>fareDecisionLabel(offer,refunds)),['Corporate fare · Non-refundable','Corporate fare · Refundable']);
  const plain=[base,{...base,id:'e',customerEstimateMinor:400}];

@@ -42,7 +42,7 @@ const checkedBaggage = (fare: FlightFare) => {
  const value = fare.fD.ADULT?.bI?.iB;
  // Only a short allowance with a stated unit makes a useful name suffix.
  const text = typeof value === 'string' ? value.trim() : '';
- return text.length <= 16 && /\b(?:kg|kgs|pc|pcs|piece|pieces)\b/i.test(text) ? `${text} checked` : '';
+ return text.length <= 16 && /\b(?:kg|kgs|pc|pcs|piece|pieces)\b/i.test(text) ? `${baggageDecisionLabel(text)} checked` : '';
 };
 const refundTerms = (fare: FlightFare) => {
  const value = fare.fD.ADULT?.rT;
@@ -55,9 +55,10 @@ const refundTerms = (fare: FlightFare) => {
 export function fareDecisionLabel(fare: FlightFare, offers: readonly FlightFare[]) {
  const base = fareDecisionName(fare);
  const namesake = offers.filter(item => fareDecisionName(item) === base);
- const distinguish = [checkedBaggage, refundTerms].find(read => namesake.length > 1 && new Set(namesake.map(read)).size > 1 && read(fare));
- const name = distinguish ? `${base} · ${distinguish(fare)}` : base;
- const labelOf = (item: FlightFare) => distinguish && distinguish(item) ? `${base} · ${distinguish(item)}` : base;
+ // Every attribute that varies between same-named fares is named, not just the first one.
+ const varying = [checkedBaggage, refundTerms].filter(read => namesake.length > 1 && new Set(namesake.map(read)).size > 1);
+ const labelOf = (item: FlightFare) => [base, ...varying.map(read => read(item)).filter(Boolean)].join(' · ');
+ const name = labelOf(fare);
  const price = comparableFareEstimate(fare,'INR');
  const same = namesake.filter(item => labelOf(item) === name && comparableFareEstimate(item,'INR') === price);
  if (same.length < 2) return name;
@@ -69,7 +70,8 @@ export function fareDecisionLabel(fare: FlightFare, offers: readonly FlightFare[
 export function baggageDecisionLabel(value:unknown):string{
  if(typeof value==='number')return Number.isFinite(value)&&value>=0?`${value} (unit not supplied)`:'Not supplied';
  if(typeof value!=='string'||!value.trim())return 'Not supplied';
- const text=value.trim();
+ // One spelling for kilograms, matching the supplier's usual "15 Kg": KG, Kgs and Kilograms vary.
+ const text=value.trim().replace(/(\d)\s*(?:kgs?|kilo(?:gram)?s?)\b/gi,'$1 Kg');
  return /\d/.test(text)&&/^[\d\s.,/+×x-]+$/.test(text)?`${text} (unit not supplied)`:text;
 }
 
@@ -91,7 +93,7 @@ export function lowestComparableFare(offers: readonly FlightFare[], isCompatible
 export function fareDecisionDetails(fare: FlightFare, baseline?: FlightFare) {
  const detail = fare.fD.ADULT;
  const base = baseline?.fD.ADULT;
- const cabin = (value?: string) => value?.replaceAll('_', ' ').trim() || 'Not supplied';
+ const cabin = (value?: string) => value?.replaceAll('_', ' ').trim().toLowerCase().replace(/\b\w/g, letter => letter.toUpperCase()) || 'Not supplied';
  const cancellation = refundLabel(detail?.rT);
  const baseCancellation = refundLabel(base?.rT);
  const rows = [

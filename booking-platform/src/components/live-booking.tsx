@@ -227,7 +227,10 @@ function LiveBookingWorkspace({prefill={},routePrefill,adoptRoute,checkoutConfig
   const handoffFeedbackFocus=useRef<string|null>(null);
   const privateDraft=useRef<{party:string;values:[string,string][]}|null>(null);
   const recovery=useCheckoutRecovery();
-  const recoveryBlocked=recovery.blocked&&!bookingDifferentTrip;
+  // A single previous checkout the server confirms is still open and unpaid does not block a new
+  // search: payment creation compares trips against interrupted checkouts on the server anyway.
+  const unpaidResumable=!recovery.checking&&recovery.pendingCount<=1&&Boolean(recovery.status&&(isResumableCheckout(recovery.status)||isResumableHostedCheckout(recovery.status)));
+  const recoveryBlocked=recovery.blocked&&!bookingDifferentTrip&&!unpaidResumable;
   const initialProduct:Product=prefill.product==='HOTEL'?'HOTEL':'FLIGHT';
   const initialLegs=searchLegs(prefill.legs);
   const [submittedSearch,setSubmittedSearch]=useState(prefill);
@@ -1394,7 +1397,7 @@ const top=pending.getBoundingClientRect().top+window.scrollY;window.scrollTo({to
     let verifying=false;
     const currentLaunch=()=>mounted.current&&launch===checkoutLaunch.current;
     const prefill=checkoutPrefill.current?.bookingId===order.bookingId?checkoutPrefill.current.contact:undefined;
-    const checkout=new Razorpay({prefill,theme:{color:'#005bb3'},key:order.keyId,amount:order.amount,currency:order.currency,order_id:order.orderId,name:'Max Travel · Test booking',handler:async result=>{
+    const checkout=new Razorpay({prefill,theme:{color:'#0a6b73'},key:order.keyId,amount:order.amount,currency:order.currency,order_id:order.orderId,name:'MaxTravel',description:`${quote?.product==='HOTEL'?'Hotel':'Flight'} booking${order.keyId.startsWith('rzp_test_')?' · test mode':''}`,handler:async result=>{
       if(verifying||!currentLaunch())return;
       verifying=true;
       try{
@@ -1655,7 +1658,7 @@ const top=pending.getBoundingClientRect().top+window.scrollY;window.scrollTo({to
         <details open={!bookingDifferentTrip}>
         <summary><h2>{bookingDifferentTrip?'Previous payment status':'Check your previous payment'}</h2></summary>
         <p role="status">{recovery.message}</p>
-        <p>{bookingDifferentTrip?'You can continue with a different trip. We’ll check for overlap before starting payment.':'You can check this payment here or continue with a different trip.'}</p>
+        <p>{bookingDifferentTrip?'You can continue with a different trip. We’ll check for overlap before starting payment.':unpaidResumable?'Our records show this checkout is still open and unpaid. Resume it here, or search for another trip below; we’ll check for overlap before starting payment.':'You can check this payment here or continue with a different trip.'}</p>
         <div className="booking-recovery-actions">
           {!bookingDifferentTrip&&!payment&&!paymentUncertain&&<button type="button" className="primary" disabled={busy} onClick={bookDifferentTrip}>Book a different trip</button>}
           {!payment&&!paymentUncertain&&recovery.status&&(isResumableCheckout(recovery.status)||isResumableHostedCheckout(recovery.status))&&<button type="button" className="secondary" disabled={busy||recovery.checking} onClick={()=>void resumeInterrupted()}>Resume existing checkout · {money(recovery.status.amount)}</button>}

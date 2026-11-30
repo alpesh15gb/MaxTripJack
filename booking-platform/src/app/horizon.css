@@ -368,3 +368,21 @@ body.stitch-theme .destination-directory-hero button, body.stitch-theme .help-he
 body.stitch-theme .destination-directory a { color: var(--hz-teal); }
 body.stitch-theme .destination-directory { background: var(--hz-sand); }
 body.stitch-theme .destination-directory .destination-directory-hero a { color: #fff; }
+
+/* Audit fixes: the fixed service rail slides under the footer instead of over it. */
+.hz-home .destina-footer { position: relative; z-index: 31; }
+/* The primary Support Center action is a dark pill: keep its label white. */
+.hz-home .destina-help-actions a:first-child, .hz-home .destina-help-actions a:first-child:hover { color: #fff; }
+/* The data credit is a paragraph; keep it at the footer base size. */
+html body .destina-footer .destina-footer-base .travel-footer-data-credit { font-size: inherit; line-height: inherit; }
+/* Section links such as "All destinations" stay on one line. */
+.hz-home .stitch-section-title > a { white-space: nowrap; flex-shrink: 0; }
+@media (max-width: 640px) {
+  /* Footer logo above its tagline instead of squeezed beside it. */
+  .destina-footer .destina-footer-brand > a { flex-basis: 100%; }
+  .destina-footer .destina-footer-brand p { flex: 1 1 100%; max-width: none; }
+}
+/* The price pill sits below the plane on the flight path, not on top of it. */
+.hz-chip { top: 27%; }
+/* The booking page heading uses the site display font, not the older serif. */
+body .booking-workflow .booking-intro h1 { font-family: var(--hz-display); font-weight: 750; }

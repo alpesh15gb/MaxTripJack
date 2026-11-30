@@ -75,7 +75,23 @@ function responsePayload(value: unknown): MaxAiResponse | null {
   };
 }
 
-function ResultCard({card, onNavigate}: {card: MaxAiCard; onNavigate: () => void}) {
+/** When several result cards lead to the same page, show that link once below them. */
+function sharedCardAction(message: {cards?: MaxAiCard[]}) {
+  const cards = message.cards ?? [];
+  return cards.length > 1 && cards.every(card => card.action.href === cards[0].action.href) ? cards[0].action : null;
+}
+/** Shared card link first, then the reply's own actions without repeating any destination. */
+function messageActions(message: {cards?: MaxAiCard[]; actions?: {label: string; href: string}[]}) {
+  const shared = sharedCardAction(message), seen = new Set<string>(), out: {label: string; href: string}[] = [];
+  const cardHrefs = new Set((message.cards ?? []).map(card => card.action.href));
+  for (const item of [...(shared ? [shared] : []), ...(message.actions ?? [])]) {
+    if (seen.has(item.href) || (item !== shared && cardHrefs.has(item.href))) continue;
+    seen.add(item.href); out.push(item);
+  }
+  return out;
+}
+
+function ResultCard({card, onNavigate, showAction = true}: {card: MaxAiCard; onNavigate: () => void; showAction?: boolean}) {
   const label = {flight: 'Flight option', hotel: 'Hotel option', package: 'Holiday package', trip: 'Your booking'}[card.type];
   return <article className={`max-ai-result max-ai-result--${card.type}`} aria-label={card.title}>
     <div className="max-ai-result-kind"><AiIcon name={card.type === 'package' ? 'spark' : card.type} size={15}/>{label}</div>
@@ -84,7 +100,7 @@ function ResultCard({card, onNavigate}: {card: MaxAiCard; onNavigate: () => void
     {card.details.length > 0 && <ul>{card.details.map((detail, index) => <li key={index}>{detail}</li>)}</ul>}
     <div className="max-ai-result-bottom">
       <div>{card.priceMinor !== undefined && card.currency === 'INR' && <strong>{displayMoney(card.priceMinor)}</strong>}{card.basis && <small>{card.basis}</small>}</div>
-      <Link href={card.action.href} prefetch={false} onClick={onNavigate}>{card.action.label}<AiIcon name="arrow" size={16}/></Link>
+      {showAction && <Link href={card.action.href} prefetch={false} onClick={onNavigate}>{card.action.label}<AiIcon name="arrow" size={16}/></Link>}
     </div>
   </article>;
 }
@@ -213,9 +229,9 @@ function Conversation({open, pathname, cancelRef, nextDraft, onNavigate}: {nextD
       {messages.map((message, index) => <div className={`max-ai-message max-ai-message--${message.role}`} key={message.id}>
         <div className="max-ai-message-label">{message.role === 'assistant' && <AiIcon name="spark" size={14}/>}<span>{message.role === 'assistant' ? 'Max AI' : 'You'}</span></div>
         {message.text && <p className="max-ai-message-text">{message.text}</p>}
-        {Boolean(message.cards?.length) && <div className="max-ai-results">{message.cards?.map((card, cardIndex) => <ResultCard key={`${card.id}-${cardIndex}`} card={card} onNavigate={onNavigate}/>)}</div>}
+        {Boolean(message.cards?.length) && <div className="max-ai-results">{message.cards?.map((card, cardIndex) => <ResultCard key={`${card.id}-${cardIndex}`} card={card} onNavigate={onNavigate} showAction={!sharedCardAction(message)}/>)}</div>}
         {message.enquiryDraft && <MaxAiEnquiry draft={message.enquiryDraft} superseded={messages.slice(index + 1).some(later => later.enquiryDraft?.service === message.enquiryDraft?.service)}/>}
-        {Boolean(message.actions?.length) && <div className="max-ai-actions">{message.actions?.map((item, actionIndex) => <Link href={item.href} prefetch={false} onClick={onNavigate} key={`${item.href}-${actionIndex}`}>{item.label}<AiIcon name="arrow" size={15}/></Link>)}</div>}
+        {messageActions(message).length > 0 && <div className="max-ai-actions">{messageActions(message).map((item, actionIndex) => <Link href={item.href} prefetch={false} onClick={onNavigate} key={`${item.href}-${actionIndex}`}>{item.label}<AiIcon name="arrow" size={15}/></Link>)}</div>}
         {message.notice && <p className="max-ai-result-notice">{message.notice}</p>}
       </div>)}
       {busy && <div className="max-ai-working" role="status"><span aria-hidden="true"><i/><i/><i/></span>Max AI is working on your request…</div>}

@@ -174,7 +174,9 @@ export async function reviewSupplier(searchId:string,selection:{priceIds?:string
  const rule=await pricingRule(product,actor);
  const baseTotalMinor=customerTotal(baseSupplierMinor,rule),totalMinor=customerTotal(supplierMinor,rule);
  if(!Number.isSafeInteger(totalMinor)||totalMinor<=0)throw new HttpError(502,"Supplier returned invalid price.");
- const seconds=product==="FLIGHT"?Number(data.conditions?.st):90;
+ // Hotels have no supplier session time; TripJack requires a fresh review immediately before booking,
+ // which the booking worker performs, so the customer gets 10 minutes to enter guest details.
+ const seconds=product==="FLIGHT"?Number(data.conditions?.st):600;
  if(!Number.isFinite(seconds)||seconds<30)throw new HttpError(409,"Supplier review session unavailable or too short. Review again.");
  // Follow the supplier's own review session (conditions.st), capped at 15 minutes.
  const expiresAt=new Date(reviewedAt+Math.min(seconds,900)*1000);if(expiresAt.getTime()-Date.now()<30000)throw new HttpError(409,"Supplier review expired while loading the rules. Review again.");

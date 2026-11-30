@@ -116,3 +116,16 @@ body .max-ai-dialog[open] { display:flex; flex-direction:column; }
 }
 @media(max-width:350px) { .max-ai-result-bottom { align-items:stretch; }.max-ai-result-bottom > div { flex-basis:100%; }.max-ai-result-bottom a { flex:1; }.max-ai-composer > p { font-size:9px; }.max-ai-send { min-width:48px; }.max-ai-send > span { display:none; } }
 @media(prefers-reduced-motion:reduce) { .max-ai-working i { animation:none; } }
+
+/* Audit fixes: the welcome fits above the composer on first open, the textarea has no
+   browser resize grip, and content scrolling under the composer fades instead of cutting off. */
+.max-ai-input-row textarea { resize:none; }
+.max-ai-messages { -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 18px),transparent); mask-image:linear-gradient(to bottom,#000 calc(100% - 18px),transparent); }
+.max-ai-welcome-mark { height:42px; }
+.max-ai-welcome-mark > svg { width:40px; height:40px; padding:7px; border-radius:14px; }
+.max-ai-eyebrow { margin:14px 0 7px; }
+.max-ai-welcome h3 { font-size:32px; }
+.max-ai-welcome > p:not(.max-ai-eyebrow):not(.max-ai-privacy) { margin-top:9px; line-height:1.6; }
+.max-ai-starters { gap:7px; margin:18px 0 16px; }
+.max-ai-starters button { min-height:52px; padding:10px 11px; }
+@media(max-width:760px) { .max-ai-welcome h3 { font-size:30px; } .max-ai-starters button { min-height:52px; padding:10px 9px; } }
