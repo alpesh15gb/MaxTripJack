@@ -13,7 +13,7 @@ export function checkoutCatalogue(review:unknown,seats:unknown):CheckoutSegment[
  for(const [tripIndex,trip] of list(obj(review).tripInfos).entries())for(const segment of list(trip.sI)){
   if(typeof segment.id!=="string"||!segment.id||segments.some(s=>s.id===segment.id))throw Error("Supplier segment identifiers are incomplete or duplicated.");
   const options:CheckoutSegment["options"]=[];
-  for(const kind of ["BAGGAGE","MEAL"] as const)for(const option of list(obj(segment.ssrInfo)[kind]))if(typeof option.code==="string"&&typeof option.amount==="number"&&option.amount>=0)options.push({kind,code:option.code,label:typeof option.desc==="string"?option.desc:option.code,amountMinor:minor(option.amount)});
+  for(const kind of ["BAGGAGE","MEAL"] as const)for(const option of list(obj(segment.ssrInfo)[kind]))if(typeof option.code==="string"&&typeof option.amount==="number"&&option.amount>=0&&!options.some(o=>o.kind===kind&&o.code===option.code))options.push({kind,code:option.code,label:typeof option.desc==="string"?option.desc:option.code,amountMinor:minor(option.amount)});
   const occupiedSeats = new Set<string>();
   for (const seat of list(obj(maps[segment.id]).sInfo)) {
    const number = String(seat.seatNo ?? seat.code ?? '').trim().toUpperCase();

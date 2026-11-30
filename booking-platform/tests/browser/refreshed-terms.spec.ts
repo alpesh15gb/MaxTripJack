@@ -237,7 +237,7 @@ for(const outcome of ['draft','kept','unavailable'] as const)test(`fare refresh 
  await page.locator('.checkout-optional-extras > summary').click();
  await page.getByRole('button',{name:'Choose flight extras',exact:true}).click();
  // Choices save at once; a rejected save is the only change left unapplied.
- if(outcome==='draft'){provider.overrides['POST /api/travel/checkout-extras']={status:422,body:{error:'This meal is no longer available.'}};await form(page).getByRole('combobox',{name:'Meal',exact:true}).selectOption('MEAL1');await expect(form(page).locator('.checkout-optional-extras').getByRole('alert')).toContainText('no longer available');}
+ if(outcome==='draft'){provider.overrides['POST /api/travel/checkout-extras']={status:422,body:{error:'This meal is no longer available.'}};await form(page).getByRole('combobox',{name:/^Meal · /}).selectOption('MEAL1');await expect(form(page).locator('.checkout-optional-extras').getByRole('alert')).toContainText('no longer available');}
  else {
   await page.getByRole('button',{name:'Choose seats',exact:true}).click();
   const picker=page.getByRole('dialog',{name:'Choose your seats'});
@@ -302,7 +302,7 @@ test('saved seat and meal near expiry refresh without form validation and then r
  await picker.getByRole('button',{name:'Seat 10A · +₹724.50',exact:true}).click();
  await picker.getByRole('button',{name:'Confirm seats',exact:true}).click();
  provider.overrides['POST /api/travel/checkout-extras']={body:{quoteId,totalMinor:776450}};
- await form(page).getByRole('combobox',{name:'Meal',exact:true}).selectOption('MEAL1');
+ await form(page).getByRole('combobox',{name:/^Meal · /}).selectOption('MEAL1');
  await expect(form(page).getByRole('status').filter({hasText:'Total updated with your extras.'})).toBeVisible();
  expect(provider.requests('/api/travel/checkout-extras').filter(call=>call.method==='POST').at(-1)?.body).toMatchObject({choices:[
   {segmentId:'extra-segment',travellerIndex:0,kind:'SEAT',code:'10A'},
@@ -340,7 +340,7 @@ test('flight extras save on choice, and a failed or rejected save blocks payment
  const disclosure=form(page).locator('.checkout-optional-extras');
  await disclosure.locator('summary').click();
  await disclosure.getByRole('button',{name:'Choose flight extras',exact:true}).click();
- const meal=disclosure.getByRole('combobox',{name:'Meal',exact:true});
+ const meal=disclosure.getByRole('combobox',{name:/^Meal · /});
  await expect(disclosure.getByRole('button',{name:'Apply extras and update total'})).toHaveCount(0);
  // An interrupted save leaves the total unknown: payment waits and choices lock until retried.
  provider.overrides[`POST ${path}`]={status:502,body:{error:'The airline response was interrupted.'}};
@@ -363,4 +363,25 @@ test('flight extras save on choice, and a failed or rejected save blocks payment
  await expect(meal).toHaveValue('MEAL1');await expect(pay(page)).toBeEnabled();await expect(pay(page)).toContainText('₹7,040');
  expect(provider.requests(path).filter(call=>call.method==='POST')).toHaveLength(3);
  expect(provider.requests('/api/payments/create')).toHaveLength(0);
+});
+
+test('connecting-flight extras ask for baggage once per journey and one labelled meal per flight',async({page,provider})=>{
+ provider.quote=flightQuote([fare()]);
+ const bag={kind:'BAGGAGE',code:'BAG5',label:'5 Kg',amountMinor:150000},meal=(code:string)=>({kind:'MEAL',code,label:'Vegetarian meal',amountMinor:40000});
+ provider.overrides['GET /api/travel/checkout-extras']={body:{segments:[
+  {id:'leg-1',tripIndex:0,label:'HYD → BOM',options:[bag,meal('VG1')]},
+  {id:'leg-2',tripIndex:0,label:'BOM → MLE',options:[bag,meal('VG2')]},
+ ],travellerTypes:['ADULT'],choices:[]}};
+ provider.overrides['POST /api/travel/checkout-extras']={body:{totalMinor:694000}};
+ await openFlight(page);await fillTraveller(page);
+ await page.locator('.checkout-optional-extras > summary').click();
+ await page.getByRole('button',{name:'Choose flight extras',exact:true}).click();
+ const traveller=form(page).getByRole('group',{name:'Traveller 1 · adult'});
+ await expect(traveller.getByRole('combobox')).toHaveCount(3);
+ await expect(traveller.getByRole('combobox',{name:'Extra baggage · HYD to MLE'})).toBeVisible();
+ await expect(traveller.getByRole('combobox',{name:'Meal · HYD → BOM'})).toBeVisible();
+ await expect(traveller.getByRole('combobox',{name:'Meal · BOM → MLE'})).toBeVisible();
+ await traveller.getByRole('combobox',{name:'Meal · BOM → MLE'}).selectOption('VG2');
+ await expect.poll(()=>provider.requests('/api/travel/checkout-extras').filter(call=>call.method==='POST').length).toBe(1);
+ expect(provider.requests('/api/travel/checkout-extras').filter(call=>call.method==='POST')[0].body).toMatchObject({choices:[{segmentId:'leg-2',travellerIndex:0,kind:'MEAL',code:'VG2'}]});
 });

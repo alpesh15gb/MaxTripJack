@@ -122,7 +122,7 @@ export default function CheckoutExtras({quoteId, disabled, onPending, onSaved}: 
 
   return <section className="checkout-extras" ref={panel}>
     <h3>Flight extras</h3>
-    <p className="muted">Choose extras by traveller. Baggage covers the whole connecting journey.</p>
+    <p className="muted">Choose extras for each traveller. Extra baggage covers the whole journey; meals are chosen for each flight.</p>
     {segments === null ? <button type="button" className="secondary" disabled={disabled || loading} onClick={() => void load()}>
       {loading ? "Loading airline options…" : "Choose flight extras"}
     </button> : <>
@@ -139,24 +139,8 @@ export default function CheckoutExtras({quoteId, disabled, onPending, onSaved}: 
           setChoices(next);
           void save(next);
         }}/>}
-      {segments.filter(segment => segment.options.some(option => option.kind !== "SEAT")).map(segment => <fieldset disabled={disabled || loading || uncertain} key={segment.id}>
-        <legend>{segment.label}</legend>
-        {types.map((type, index) => type === "INFANT" ? null :
-          <div className="form-row" key={index}>
-            <strong>Traveller {index + 1} · {type.toLowerCase()}</strong>
-            {(["BAGGAGE", "MEAL"] as const).map(kind => {
-              const options = segment.options.filter(option => option.kind === kind);
-              if (!options.length) return null;
-              const selected = choices.find(choice => choice.segmentId === segment.id && choice.travellerIndex === index && choice.kind === kind);
-              return <div key={kind}><label>{optionLabels[kind]}
-                <select value={selected?.code ?? ""} onChange={event => choose(segment, index, kind, event.target.value)}>
-                  <option value="">No extra</option>
-                  {options.map(option => <option key={option.code} value={option.code}>{option.label} · {option.amountMinor > 0 ? `+${displayMoney(option.amountMinor)}` : "No additional charge"}</option>)}
-                </select>
-              </label></div>;
-            })}
-          </div>)}
-      </fieldset>)}
+      {types.map((type, index) => type === "INFANT" ? null :
+        <TravellerExtras key={index} index={index} type={type} segments={segments} choices={choices} disabled={disabled || loading || uncertain} onChoose={choose}/>)}
       {seatSegments.length === 0 && segments.every(segment => segment.options.every(option => option.kind === "SEAT")) && <p className="muted">No optional extras available for this flight.</p>}
       {types.includes("INFANT") && <p className="muted">Infants cannot select extras.</p>}
       {segments.some(segment => segment.options.some(option => option.exitRow)) && <p className="muted">Contact support for exit-row seats.</p>}
@@ -170,4 +154,36 @@ export default function CheckoutExtras({quoteId, disabled, onPending, onSaved}: 
     </>}
     {error && <p role="alert" className="info-message">{error}</p>}
   </section>;
+}
+
+/** One traveller's baggage (once per journey) and meals (one per flight). */
+function TravellerExtras({index, type, segments, choices, disabled, onChoose}: {
+  index: number; type: string; segments: CheckoutSegment[]; choices: CheckoutChoice[]; disabled: boolean;
+  onChoose: (segment: CheckoutSegment, travellerIndex: number, kind: CheckoutChoice["kind"], code: string) => void;
+}) {
+  const ends = (label: string) => label.split(/\s+(?:→|to|-)\s+/);
+  const rows = segments.flatMap((segment, position) => (["BAGGAGE", "MEAL"] as const).flatMap(kind => {
+    const options = segment.options.filter(option => option.kind === kind);
+    if (!options.length) return [];
+    const trip = segments.filter(item => item.tripIndex === segment.tripIndex);
+    // Baggage covers the whole connecting journey: one choice, on its first flight that offers it.
+    if (kind === "BAGGAGE" && segments.findIndex(item => item.tripIndex === segment.tripIndex && item.options.some(option => option.kind === "BAGGAGE")) !== position) return [];
+    const label = kind === "MEAL" ? `${optionLabels.MEAL} · ${segment.label}`
+      : `${optionLabels.BAGGAGE} · ${trip.length > 1 ? `${ends(trip[0].label)[0]} to ${ends(trip.at(-1)!.label).at(-1)}` : segment.label}`;
+    const selected = choices.find(choice => choice.kind === kind && choice.travellerIndex === index
+      && (kind === "BAGGAGE" ? trip.some(item => item.id === choice.segmentId) : choice.segmentId === segment.id));
+    return [{key: `${segment.id}:${kind}`, segment, kind, label, options, value: selected?.code ?? ""}];
+  }));
+  if (!rows.length) return null;
+  return <fieldset className="checkout-extras-traveller" disabled={disabled}>
+    <legend>Traveller {index + 1} · {type.toLowerCase()}</legend>
+    <div className="form-row">
+      {rows.map(row => <div key={row.key}><label>{row.label}
+        <select value={row.value} onChange={event => onChoose(row.segment, index, row.kind, event.target.value)}>
+          <option value="">{row.kind === "MEAL" ? "No meal" : "No extra baggage"}</option>
+          {row.options.map(option => <option key={option.code} value={option.code}>{option.label} · {option.amountMinor > 0 ? `+${displayMoney(option.amountMinor)}` : "No additional charge"}</option>)}
+        </select>
+      </label></div>)}
+    </div>
+  </fieldset>;
 }

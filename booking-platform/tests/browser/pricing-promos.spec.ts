@@ -154,7 +154,7 @@ for(const product of ['FLIGHT','HOTEL'] as const)test(`${product} checkout appli
   provider.overrides['GET /api/travel/checkout-extras']={body:{segments:[{id:'extra-segment',tripIndex:0,label:'BOM to DEL',options:[{kind:'MEAL',code:'MEAL1',label:'Vegetarian meal',amountMinor:10000}]}],travellerTypes:['ADULT'],choices:[]}};
   provider.overrides['POST /api/travel/checkout-extras']={body:{totalMinor:664000}};
   await form.locator('.checkout-optional-extras > summary').click();await form.getByRole('button',{name:'Choose flight extras',exact:true}).click();
-  await form.getByRole('combobox',{name:'Meal',exact:true}).selectOption('MEAL1');
+  await form.getByRole('combobox',{name:/^Meal · /}).selectOption('MEAL1');
   await expect(form.getByRole('status').filter({hasText:'Total updated with your extras.'})).toBeVisible();
  }
  await expect(promo).toBeVisible();await expect(page.locator('#booking-summary').getByRole('status',{name:'Promo total confirmation',exact:true})).toContainText('Payment is paused');

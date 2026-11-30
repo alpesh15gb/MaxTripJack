@@ -176,7 +176,8 @@ export async function reviewSupplier(searchId:string,selection:{priceIds?:string
  if(!Number.isSafeInteger(totalMinor)||totalMinor<=0)throw new HttpError(502,"Supplier returned invalid price.");
  const seconds=product==="FLIGHT"?Number(data.conditions?.st):90;
  if(!Number.isFinite(seconds)||seconds<30)throw new HttpError(409,"Supplier review session unavailable or too short. Review again.");
- const expiresAt=new Date(reviewedAt+Math.min(seconds,180)*1000);if(expiresAt.getTime()-Date.now()<30000)throw new HttpError(409,"Supplier review expired while loading the rules. Review again.");
+ // Follow the supplier's own review session (conditions.st), capped at 15 minutes.
+ const expiresAt=new Date(reviewedAt+Math.min(seconds,900)*1000);if(expiresAt.getTime()-Date.now()<30000)throw new HttpError(409,"Supplier review expired while loading the rules. Review again.");
  signal?.throwIfAborted();
  const id=randomUUID();
  const insert="INSERT INTO supplier_quotes(id,search_id,user_id,company_id,product,selection,review,supplier_booking_id,supplier_minor,total_minor,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)";

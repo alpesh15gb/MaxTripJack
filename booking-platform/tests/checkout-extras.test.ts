@@ -62,3 +62,9 @@ test("mixed hotel occupancy preserves room order and sends lead adults first",()
  assert.deepEqual(payload.roomTravellerInfo.map(r=>r.travellerInfo[0].pan),["ABCDE1234F","ABCDE1234F"]);
  assert.throws(()=>validateParty(search,{...guests,travellers:guests.travellers.map((g,i)=>i===1?{...g,dob:"2020-03-01"}:g)}));
 });
+
+test("a meal or baggage option the supplier lists twice is offered once",()=>{
+ const review={tripInfos:[{sI:[{id:"s1",ssrInfo:{MEAL:[{code:"VGML",amount:300,desc:"Veg meal"},{code:"VGML",amount:300,desc:"Veg meal"}],BAGGAGE:[{code:"B5",amount:900,desc:"5 Kg"},{code:"B5",amount:900,desc:"5 Kg"}]}}]}]};
+ const [segment]=checkoutCatalogue(review,{});
+ assert.deepEqual(segment.options.map(option=>`${option.kind}:${option.code}`),["BAGGAGE:B5","MEAL:VGML"]);
+});

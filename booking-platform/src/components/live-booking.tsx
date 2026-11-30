@@ -128,7 +128,13 @@ function refreshedReviewUnchanged(before:Quote,after:Quote){
   if([...oldTerms,...newTerms].some(term=>term.value===null)||compareReviewedTerms(oldTerms,newTerms).length)return false;
   // The comparable terms are useful for focus, but supplier requirements and
   // the payable breakdown must also agree before we call a refresh unchanged.
-  return ['conditions','fareRules','alerts'].every(key=>JSON.stringify(before.review[key as keyof Quote['review']]??null)===JSON.stringify(after.review[key as keyof Quote['review']]??null))
+  const stable=(key:string,review:Quote['review'])=>{
+    const value=review[key as keyof Quote['review']]??null;
+    if(key!=='conditions'||!value||typeof value!=='object')return JSON.stringify(value);
+    const {st:_st,sct:_sct,...terms}=value as Record<string,unknown>;void _st;void _sct;
+    return JSON.stringify(terms);
+  };
+  return ['conditions','fareRules','alerts'].every(key=>stable(key,before.review)===stable(key,after.review))
     &&JSON.stringify(before.review.option?.compliance??null)===JSON.stringify(after.review.option?.compliance??null)
     &&JSON.stringify(before.review.option?.cancellation??null)===JSON.stringify(after.review.option?.cancellation??null)
     &&JSON.stringify(before.priceBreakdown??null)===JSON.stringify(after.priceBreakdown??null)
@@ -665,10 +671,13 @@ function LiveBookingWorkspace({prefill={},routePrefill,adoptRoute,checkoutConfig
       updateTravellerSummary(form);
       // Only return to Agree & pay when every detail is already complete.
       const complete=pending.validate&&checkGuestFields(form)?.issues.length===0;
+      // A refresh triggered by Agree & pay with the same total and terms carries
+      // straight on to payment: the customer already agreed to exactly this.
+      const pay=form.querySelector<HTMLButtonElement>('button.booking-continue');
+      // Not when unsaved extras were just cleared: the customer should see that first.
+      if(complete&&!extrasResetNotice&&previousReview&&refreshedReviewUnchanged(previousReview,quote)&&pay?.type==='submit'&&!pay.disabled){form.requestSubmit(pay);return;}
       requestAnimationFrame(()=>{
-        // A refresh triggered by the final payment action should return the
-        // customer to that action when the supported terms and total agree.
-        // Changed or incomplete terms still demand attention above the form.
+        // Changed or incomplete terms demand attention above the form.
         const target=complete&&previousReview&&refreshedReviewUnchanged(previousReview,quote)
           ?form.querySelector<HTMLElement>('.booking-continue')
           :document.getElementById('refreshed-terms-title');
@@ -1183,7 +1192,12 @@ const top=pending.getBoundingClientRect().top+window.scrollY;window.scrollTo({to
         if(renew)setMessage('Price and rules updated. Your traveller details are kept. Review the latest total before choosing Agree & pay.');
       }
     }catch(error){
-      if(current(task.id)&&previousQuoteId&&error instanceof BookingApiError&&error.code==='FLIGHT_EXTRAS_REFRESH'){
+      if(current(task.id)&&previousQuoteId&&error instanceof BookingApiError&&error.code==='FLIGHT_EXTRAS_REFRESH'&&!removeFlightExtras){
+        // The airline no longer offers the saved extras on the refreshed fare.
+        // Refresh once without them; the new total is shown before payment.
+        setExtrasRefreshBlockedQuote(previousQuoteId);
+        setTimeout(()=>{if(mounted.current)void review(nextSelection,true,false,true);},0);
+      }else if(current(task.id)&&previousQuoteId&&error instanceof BookingApiError&&error.code==='FLIGHT_EXTRAS_REFRESH'){
         setExtrasRefreshBlockedQuote(previousQuoteId);
         setNeedsReview(true);
         report(error,task.id);
