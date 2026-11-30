@@ -88,7 +88,7 @@ for (const path of [...new Set([...routes, '/stitch-unknown-page'])].sort()) {
     await expect(logo).toHaveAttribute('src', /maxtravel-logo\.jpg/);
     await expect.poll(() => logo.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
     if (path === '/privacy-policy' || path === '/terms-of-use') {
-      await expect(page.locator('.legal-effective-date time')).toHaveAttribute('datetime', '2026-10-27');
+      await expect(page.locator('.legal-effective-date time')).toHaveAttribute('datetime', path === '/privacy-policy' ? '2026-11-30' : '2026-10-27');
       await expect(page.locator('.legal-article section')).toHaveCount(path === '/privacy-policy' ? 10 : 9);
       await expect(page.locator('.legal-article a[href="mailto:max@maxtravel.in"]').first()).toBeVisible();
       expect(await page.locator('.legal-site a[href^="mailto:"]').evaluateAll(links=>[...new Set(links.map(link=>link.getAttribute('href')))])).toEqual(['mailto:max@maxtravel.in']);

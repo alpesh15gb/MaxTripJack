@@ -7,8 +7,8 @@ export const legalPolicies: readonly LegalPolicy[] = [
   {
     "slug": "privacy-policy",
     "title": "Privacy Policy",
-    "effectiveDate": "2026-10-27",
-    "effectiveDateLabel": "27 October 2026",
+    "effectiveDate": "2026-11-30",
+    "effectiveDateLabel": "30 November 2026",
     "intro": [
       "Business: Max Travel, a proprietorship of Moez Meghani."
     ],
@@ -27,6 +27,7 @@ export const legalPolicies: readonly LegalPolicy[] = [
           "Account information includes your name, email address, account credentials, verification status and security settings. We also process session and device information needed to provide account access and protect accounts.",
           "Travel information may include passenger and guest names, contact details, dates of birth or ages, gender, nationality, passport information where required, itinerary, travel dates, accommodation preferences and booking references. If you choose to save traveller profiles, we store those details for future use. For business bookings, we may also collect company and GST billing details.",
           "Transaction records include amounts, payment method, payment and refund references, status, invoices and cancellation records. Payment providers process the payment information submitted through their payment services under their own privacy notices. Please do not send card numbers, passwords, payment OTPs or full identity documents through ordinary email or WhatsApp.",
+          "Max AI chats: when you use the Max AI assistant on our website, we save your questions and the assistant's replies, the page you were on, and any contact details linked to your account, so our travel desk can follow up and help with your trip. Chats are kept for up to 12 months. We also record when a signed-in customer reviews a fare or room without completing the booking, and when a payment is started but not completed, so our team can offer help.",
           "When you contact us, we receive your messages, contact details and information you choose to provide. WhatsApp records may include message content, delivery status and communication preferences. Technical records may include IP addresses, browser or device details, session identifiers, search activity and security or operational logs."
         ],
         "bullets": []
@@ -41,6 +42,7 @@ export const legalPolicies: readonly LegalPolicy[] = [
           "Search for travel options, prepare quotes, arrange bookings and provide travel documents.",
           "Process and reconcile payments, cancellations, amendments and refunds.",
           "Answer enquiries, send service updates and maintain customer-service records.",
+          "Share Max AI chats, enquiries, unfinished bookings and booking updates with our customer-relationship (CRM) system so our team can follow up.",
           "Save traveller details when you choose that feature.",
           "Protect our services, investigate misuse and maintain transaction and accounting records.",
           "Send optional promotional communications where you have agreed to receive them."

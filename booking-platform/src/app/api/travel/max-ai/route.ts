@@ -1,3 +1,4 @@
+import {randomUUID} from 'node:crypto';
 import {z} from 'zod';
 import {MAX_AI_SERVER_TIMEOUT_MS} from '@/lib/max-ai-contract';
 import {body,failure,HttpError,json,sameOrigin} from '@/lib/http';
@@ -7,7 +8,12 @@ import {requestLimit} from '@/lib/request-limit';
 import {createMaxAiTools,MAX_AI_TOOL_DEFINITIONS} from '@/lib/max-ai-tools';
 import {maxAiGatewayConfiguration,MaxAiProviderError} from '@/lib/max-ai-provider';
 import {maxAiSensitiveMessage,runMaxAiTurn} from '@/lib/max-ai-engine';
-import {conversationConfigured,MaxAiConversationError,openMaxAiConversation,sealMaxAiConversation} from '@/lib/max-ai-conversation';
+import {conversationConfigured,MaxAiConversationError,openMaxAiConversationState,sealMaxAiConversation} from '@/lib/max-ai-conversation';
+import {transaction} from '@/lib/db';
+import {activityConfigured,recordMaxAiTurn} from '@/lib/website-activity';
+
+/** Saved for the travel desk as the chat notice says, unless switched off. */
+const chatsSaved=()=>process.env.MAX_AI_SAVE_CHATS!=='false';
 
 export const runtime='nodejs';
 export const maxDuration=35;
@@ -53,8 +59,9 @@ async function handleTurn(request:Request,signal:AbortSignal){
     signal.throwIfAborted();
     await requestLimit(access.actor.userId,'max-ai:turn',8);
     signal.throwIfAborted();
-    const history=input.conversationToken?openMaxAiConversation(input.conversationToken,access.actor):[];
-    if(history===null)throw new HttpError(409,'This Max AI chat has expired or belongs to a different session. Start a new chat to continue.');
+    const state=input.conversationToken?openMaxAiConversationState(input.conversationToken,access.actor):{messages:[],conversationId:null};
+    const history=state?.messages??null;
+    if(state===null||history===null)throw new HttpError(409,'This Max AI chat has expired or belongs to a different session. Start a new chat to continue.');
     if(maxAiSensitiveMessage(input.message))return respond(json({reply:'Keep passwords, verification codes and payment credentials out of chat. Use the secure account or booking screen instead.',cards:[],actions:[{label:'Open your account',href:'/account'}],...(input.conversationToken?{conversationToken:input.conversationToken}:{})}));
     // Seed the tool runner with the just-issued guest cookie before its first tool.
     const headers=new Headers(request.headers);headers.delete('content-length');headers.delete('transfer-encoding');
@@ -64,7 +71,15 @@ async function handleTurn(request:Request,signal:AbortSignal){
     signal.throwIfAborted();
     console.info('Max AI timing',result.metrics);
     let conversationToken:string|undefined,notice=result.notice;
-    try{conversationToken=sealMaxAiConversation(result.history,access.actor);}
+    const conversationId=state.conversationId??randomUUID();
+    if(chatsSaved()){
+      const actor=access.actor,at=new Date().toISOString();
+      // A transcript failure never breaks the chat; nothing here is shown to the visitor.
+      try{await transaction(tx=>recordMaxAiTurn(tx,{conversationId,actor:{userId:actor.userId,companyId:actor.companyId},page:input.pageContext?.pathname,queue:activityConfigured(),
+        lines:[{role:'customer',text:input.message.slice(0,4000),at},...(result.reply?.trim()?[{role:'assistant' as const,text:result.reply.trim().slice(0,4000),at}]:[])]}));}
+      catch{console.warn('Max AI transcript not saved');}
+    }
+    try{conversationToken=sealMaxAiConversation(result.history,access.actor,{conversationId});}
     catch(error){
       if(!(error instanceof MaxAiConversationError)||error.code!=='TOO_LARGE')throw error;
       // Results remain usable even if a very large turn cannot fit encrypted history.

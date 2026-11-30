@@ -13,7 +13,7 @@ export type MaxAiMessage =
   | {role: 'tool'; content: string; tool_call_id: string};
 export type MaxAiActorBinding = {userId: string; companyId: string | null};
 type Environment = Record<string, string | undefined>;
-type Options = {secret?: string; now?: number; env?: Environment};
+type Options = {secret?: string; now?: number; env?: Environment; conversationId?: string};
 
 export const MAX_AI_CONVERSATION_TTL_MS = 30 * 60 * 1000;
 export const MAX_AI_HISTORY_MESSAGES = 24;
@@ -109,7 +109,8 @@ export function trimMaxAiConversation(messages: readonly MaxAiMessage[]): MaxAiM
 export function sealMaxAiConversation(messages: readonly MaxAiMessage[], actor: MaxAiActorBinding, options: Options = {}): string {
   const key = encryptionKey(options), now = checkedNow(options);
   const retained = trimMaxAiConversation(messages);
-  const payload = Buffer.from(JSON.stringify({v: 1, iat: now, exp: now + MAX_AI_CONVERSATION_TTL_MS, messages: retained}), 'utf8');
+  if (options.conversationId !== undefined && !z.string().uuid().safeParse(options.conversationId).success) throw new MaxAiConversationError('INVALID');
+  const payload = Buffer.from(JSON.stringify({v: 1, iat: now, exp: now + MAX_AI_CONVERSATION_TTL_MS, messages: retained, ...(options.conversationId ? {cid: options.conversationId} : {})}), 'utf8');
   const iv = randomBytes(12);
   const cipher = createCipheriv('aes-256-gcm', key, iv);
   cipher.setAAD(actorData(actor));
@@ -122,6 +123,7 @@ export function sealMaxAiConversation(messages: readonly MaxAiMessage[], actor: 
 const payloadSchema = z.object({
   v: z.literal(1), iat: z.number().int().nonnegative(), exp: z.number().int().nonnegative(),
   messages: z.array(messageSchema).max(MAX_AI_HISTORY_MESSAGES),
+  cid: z.string().uuid().optional(),
 }).strict();
 function decodeCanonical(value: string) {
   if (!/^[A-Za-z0-9_-]+$/.test(value)) throw new MaxAiConversationError('INVALID');
@@ -132,6 +134,11 @@ function decodeCanonical(value: string) {
 
 /** Invalid, expired, tampered or differently owned state is uniformly unavailable. */
 export function openMaxAiConversation(token: unknown, actor: MaxAiActorBinding, options: Options = {}): MaxAiMessage[] | null {
+  return openMaxAiConversationState(token, actor, options)?.messages ?? null;
+}
+
+/** The history plus the stable conversation ID used for the saved transcript. */
+export function openMaxAiConversationState(token: unknown, actor: MaxAiActorBinding, options: Options = {}): {messages: MaxAiMessage[]; conversationId: string | null} | null {
   try {
     if (typeof token !== 'string' || token.length > MAX_AI_TOKEN_BYTES) return null;
     const parts = token.split('.');
@@ -148,6 +155,6 @@ export function openMaxAiConversation(token: unknown, actor: MaxAiActorBinding, 
     if (Buffer.byteLength(JSON.stringify(value.messages), 'utf8') > MAX_AI_HISTORY_BYTES) return null;
     // Validation must not silently trim state supplied by the browser, even if it is authenticated.
     completeTurns(value.messages);
-    return value.messages;
+    return {messages: value.messages, conversationId: value.cid ?? null};
   } catch { return null; }
 }

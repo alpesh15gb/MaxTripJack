@@ -208,7 +208,7 @@ function Conversation({open, pathname, cancelRef, nextDraft, onNavigate}: {nextD
         <h3 id={`${id}-welcome`}>Where to next?</h3>
         <p>Find flights and stays, explore holidays and cruises, or ask our team about visas and travel insurance. I can also help with your existing bookings.</p>
         <div className="max-ai-starters">{starters.map(starter => <button key={starter.label} type="button" onClick={() => void send(starter.message)}><AiIcon name={starter.icon}/><span>{starter.label}</span><AiIcon name="arrow" size={15}/></button>)}</div>
-        <p className="max-ai-privacy">Your travel request is processed by Max AI. Enter passwords, verification codes and payment details only in the secure account or checkout screens.</p>
+        <p className="max-ai-privacy">Your travel request is processed by Max AI. This chat is saved and shared with the Max Travel desk so we can help with your trip; see our <a href="/privacy-policy">privacy policy</a>. Enter passwords, verification codes and payment details only in the secure account or checkout screens.</p>
       </section>}
       {messages.map((message, index) => <div className={`max-ai-message max-ai-message--${message.role}`} key={message.id}>
         <div className="max-ai-message-label">{message.role === 'assistant' && <AiIcon name="spark" size={14}/>}<span>{message.role === 'assistant' ? 'Max AI' : 'You'}</span></div>

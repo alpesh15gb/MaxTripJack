@@ -99,6 +99,14 @@ services:
     command: [node, --conditions=react-server, --import, ./scripts/standalone-server.mjs, dist/enquiry-worker.mjs]
     profiles: [enquiries]
     depends_on: *postgres-ready
+  activity-worker:
+    <<: *runtime-security
+    image: max-travel-booking:local
+    restart: unless-stopped
+    env_file: .env.production
+    command: [node, --conditions=react-server, --import, ./scripts/standalone-server.mjs, dist/activity-worker.mjs]
+    profiles: [activity]
+    depends_on: *postgres-ready
   catalogue-worker:
     <<: *runtime-security
     image: max-travel-booking:local
