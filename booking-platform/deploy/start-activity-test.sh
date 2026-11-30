@@ -93,7 +93,11 @@ RUNTIME_DATABASE_PASSWORD=$runtime_password
 BETTER_AUTH_URL=http://127.0.0.1:$app_port
 BETTER_AUTH_SECRET=$auth_secret
 ENV
-  cat >"$tmp/compose.yaml" <<YAML
+  mv -T -- "$tmp" "$state"; trap - EXIT
+fi
+
+# Services (no secrets here), rewritten on every run so changes reach an existing copy.
+cat >"$state/compose.yaml" <<YAML
 x-booking: &booking
   image: \${IMAGE:?}
   pull_policy: never
@@ -132,6 +136,8 @@ services:
   app:
     <<: *booking
     ports: ['127.0.0.1:$app_port:3000']
+    # Max AI's provider runs on this server, as for the live app.
+    extra_hosts: ['host.docker.internal:host-gateway']
     healthcheck:
       test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 3s
@@ -146,8 +152,6 @@ services:
 volumes:
   database:
 YAML
-  mv -T -- "$tmp" "$state"; trap - EXIT
-fi
 
 # 4. Sender settings (refreshed on every run) and the image to run.
 cat >"$state/activity.env" <<ENV
