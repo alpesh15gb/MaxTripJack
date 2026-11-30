@@ -28,6 +28,11 @@ const scenarios: Record<string, {people: object[]; status: string; cancellation?
     orderCancelled: false, pending: false, paidMinor: 9640000, refunds: [{status: 'PROCESSING', amountMinor: 1850000}],
     records: [{scope: {units: ['1:1'], trips: [{src: 'MLE', dest: 'HYD', departureDate: '2026-12-09', travellers: [{fn: 'Sample', ln: 'Guest'}]}]}, refundMinor: 1850000, penaltyMinor: 350000, amendmentId: 'SYN-AMD-01', confirmedAt: '2026-11-28T06:10:00Z'}],
   }},
+  'partly-cancelled-and-requested': {people: [traveller('Synthetic', 'Traveller', 'Mr'), traveller('Sample', 'Guest', 'Ms')], status: 'TICKETED', cancellation: {
+    orderCancelled: false, pending: true, paidMinor: 9640000, refunds: [{status: 'COMPLETED', amountMinor: 1000000}],
+    records: [{scope: {units: ['1:1'], trips: [{src: 'MLE', dest: 'HYD', departureDate: '2026-12-09', travellers: [{fn: 'Sample', ln: 'Guest'}]}]}, refundMinor: 1850000, penaltyMinor: 350000, amendmentId: 'SYN-AMD-01', confirmedAt: '2026-11-28T06:10:00Z'}],
+    pendingScopes: [{units: ['1:0'], trips: [{src: 'MLE', dest: 'HYD', departureDate: '2026-12-09', travellers: [{fn: 'Synthetic', ln: 'Traveller'}]}]}],
+  }},
   cancelled: {people: [traveller('Synthetic', 'Traveller', 'Mr')], status: 'CANCELLED', cancellation: {
     orderCancelled: true, pending: false, paidMinor: 4820000, refunds: [{status: 'COMPLETED', amountMinor: 3970000}],
     records: [{scope: null, refundMinor: 3970000, penaltyMinor: 850000, amendmentId: 'SYN-AMD-02', confirmedAt: '2026-11-29T10:45:00Z'}],

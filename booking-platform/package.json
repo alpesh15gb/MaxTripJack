@@ -41,7 +41,6 @@
     "@better-auth/expo": "^1.7.7",
     "@vercel/oidc": "3.5.0",
     "better-auth": "^1.7.7",
-    "bwip-js": "4.11.4",
     "jose": "6.2.12",
     "libphonenumber-js": "1.13.17",
     "next": "16.4.6",

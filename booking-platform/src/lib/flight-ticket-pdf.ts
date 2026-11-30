@@ -1,33 +1,20 @@
 import {join} from 'node:path';
 import PDFDocument from 'pdfkit';
-import bwipjs from 'bwip-js/node';
 import type {CompanyProfile} from './company-settings-schema';
 import type {FlightTicket, TicketSegment} from './flight-ticket';
 
 const ink = '#111111', muted = '#5f6368', faint = '#8a8f98', line = '#dadce0', soft = '#f1f3f4', red = '#e3262f', green = '#1e8e3e', amber = '#b06000', cancelRed = '#c5221f';
 const A4 = {w: 595.28, h: 841.89}, left = 40, width = A4.w - 80, bottom = 800, segmentHeight = 68, passengerHeight = 37;
 
-/** One PDF417 symbol per passenger and segment, holding IATA BCBP data. */
-async function barcodes(ticket: FlightTicket) {
-  // columns/eclevel are PDF417 options that bwip-js accepts but does not type.
-  return Promise.all(ticket.passengers.map(row => {
-    if (!row.barcode) return Promise.resolve(null);
-    const options = {bcid: 'pdf417', text: row.barcode, columns: 6, eclevel: 4, scale: 3, height: 3, paddingwidth: 0, paddingheight: 0};
-    return bwipjs.toBuffer(options);
-  }));
-}
-
 const columns = [
-  {label: ['PASSENGER'], x: 10, w: 128},
-  {label: ['BARCODE'], x: 142, w: 128},
-  {label: ['SECTOR /', 'FLIGHT'], x: 280, w: 72},
-  {label: ['PNR'], x: 356, w: 52},
-  {label: ['BAGGAGE', 'CHECK-IN |', 'CABIN'], x: 410, w: 58},
-  {label: ['STATUS'], x: 462, w: 47, right: true},
+  {label: ['PASSENGER'], x: 10, w: 170},
+  {label: ['SECTOR /', 'FLIGHT'], x: 186, w: 80},
+  {label: ['AIRLINE PNR'], x: 270, w: 70},
+  {label: ['BAGGAGE', 'CHECK-IN |', 'CABIN'], x: 344, w: 74},
+  {label: ['STATUS'], x: 420, w: 89, right: true},
 ];
 
 export async function flightTicketPdf(ticket: FlightTicket, company: CompanyProfile, notes: string[]): Promise<Buffer> {
-  const codes = await barcodes(ticket);
   const doc = new PDFDocument({size: 'A4', margin: 0, bufferPages: true, info: {Title: `${company.name} e-ticket ${ticket.reference}`, Author: company.name}});
   const chunks: Buffer[] = [];
   const done = new Promise<Buffer>((resolve, reject) => { doc.on('data', c => chunks.push(Buffer.from(c))); doc.on('end', () => resolve(Buffer.concat(chunks))); doc.on('error', reject); });
@@ -71,13 +58,17 @@ export async function flightTicketPdf(ticket: FlightTicket, company: CompanyProf
 
   // Status strip for anything other than a normal live ticket.
   y = 128;
-  const alert = ticket.state === 'CANCELLED' ? {text: 'This booking is cancelled. It is not valid for travel and cannot be used to check in or board.', fill: '#fce8e6', color: cancelRed}
-    : ticket.state === 'PARTLY_CANCELLED' ? {text: 'Part of this booking is cancelled. Only passengers and flights marked Ticketed or Confirmed are valid for travel.', fill: '#fef7e0', color: '#7a4a00'}
-    : ticket.pendingCancellation ? {text: 'A cancellation request is in progress. Until it is confirmed, the flights below remain booked.', fill: '#fef7e0', color: '#7a4a00'} : null;
-  if (alert) {
-    doc.roundedRect(left, y, width, 22, 5).fill(alert.fill);
-    font(true, 8.8, alert.color).text(alert.text, left + 12, y + 7, {width: width - 24, lineBreak: false, ellipsis: true});
-    y += 30;
+  // Confirmed cancellations and requests still awaiting the airline are stated separately.
+  const alerts = [
+    ...(ticket.state === 'CANCELLED' ? [{text: 'This booking is cancelled. It is not valid for travel and cannot be used to check in or board.', fill: '#fce8e6', color: cancelRed}]
+      : ticket.state === 'PARTLY_CANCELLED' ? [{text: 'Part of this booking is cancelled. Only passengers and flights marked Ticketed or Confirmed are valid for travel.', fill: '#fef7e0', color: '#7a4a00'}] : []),
+    ...(ticket.pendingCancellation ? [{text: 'A cancellation request is in progress and not yet confirmed. Until it is, flights marked Cancellation requested remain booked and valid for travel.', fill: '#fef7e0', color: '#7a4a00'}] : []),
+  ];
+  for (const alert of alerts) {
+    const textHeight = font(true, 8.8).heightOfString(alert.text, {width: width - 24});
+    doc.roundedRect(left, y, width, textHeight + 12, 5).fill(alert.fill);
+    font(true, 8.8, alert.color).text(alert.text, left + 12, y + 6, {width: width - 24});
+    y += textHeight + 20;
   }
   // Reference strip.
   const cells: [string, string, number][] = [['AIRLINE PNR', ticket.pnr, 13], ['REFERENCE ID', ticket.reference, 10.5], ['BOOKED ON', ticket.bookedOn, 10], ['AIRLINE', ticket.airline, 10.5]];
@@ -155,7 +146,7 @@ export async function flightTicketPdf(ticket: FlightTicket, company: CompanyProf
     y += 10;
   }
 
-  // Passenger table: one row and one barcode per passenger per segment.
+  // Passenger table: one row per passenger per segment, with that leg's own airline PNR.
   const tableHeader = () => {
     banner('PASSENGER DETAILS', ticket.seatsNote);
     doc.rect(left, y, width, 31).fill(soft);
@@ -173,17 +164,16 @@ export async function flightTicketPdf(ticket: FlightTicket, company: CompanyProf
       doc.roundedRect(left, tableTop, width, y - tableTop, 5).lineWidth(.8).strokeColor(line).stroke();
       newPage(); tableTop = y; tableHeader();
     } else if (i) doc.moveTo(left, y).lineTo(left + width, y).lineWidth(.6).strokeColor(line).stroke();
-    const [name, code, sector, pnr, bag, status] = columns;
+    const [name, sector, pnr, bag, status] = columns;
     const twoLines = font(true, 9).heightOfString(row.name, {width: name.w}) > 12;
     font(true, 9).text(row.name, left + name.x, y + (twoLines ? 9 : 15), {width: name.w, height: 24, ellipsis: true});
-    const image = codes[i];
-    if (image) doc.image(image, left + code.x, y + 7, {fit: [code.w, 23]});
-    else font(false, 8.5, faint).text('Not valid for travel', left + code.x, y + 15, {width: code.w, oblique: true, lineBreak: false});
     font(false, 9, '#333').text(row.sector, left + sector.x, y + 7, {width: sector.w, lineBreak: false});
     font(false, 9, '#333').text(row.flight, left + sector.x, y + 19, {width: sector.w, lineBreak: false});
     font(false, 9, '#333').text(row.pnr, left + pnr.x, y + 15, {width: pnr.w, lineBreak: false});
     font(false, 8.5, '#333').text(row.baggage, left + bag.x, y + 15, {width: bag.w + 4, lineBreak: false});
-    font(true, 9, row.cancelled ? cancelRed : row.status === 'Ticketed' ? green : amber).text(row.status, left + status.x, y + 15, {width: status.w, align: 'right', lineBreak: false});
+    const statusColor = row.cancelled ? cancelRed : row.cancellationPending ? amber : row.status === 'Ticketed' ? green : amber;
+    const statusTwoLines = font(true, 9).heightOfString(row.status, {width: status.w}) > 12;
+    font(true, 9, statusColor).text(row.status, left + status.x, y + (statusTwoLines ? 9 : 15), {width: status.w, align: 'right', height: 24});
     y += passengerHeight;
   });
   doc.roundedRect(left, tableTop, width, y - tableTop, 5).lineWidth(.8).strokeColor(line).stroke();

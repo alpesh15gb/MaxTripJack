@@ -195,7 +195,7 @@ test('expired payment action refreshes in place, preserves guests and Back/Forwa
   expect(provider.requests('/api/payments/create')).toHaveLength(0);
 });
 
-for(const width of [390,1280])test(`unchanged expired review continues to payment in the same click at ${width}px`,async({page,provider})=>{
+for(const width of [390,1280])test(`a button labelled Refresh price to pay never opens payment at ${width}px`,async({page,provider})=>{
   await page.setViewportSize({width,height:850});
   const terms=[{key:'synthetic-fare',label:'Fare conditions',value:'Standard fare'}];
   provider.quote=reviewedQuote({expiresAt:new Date(Date.now()-60_000).toISOString(),review:{terms,conditions:{}}});
@@ -205,9 +205,31 @@ for(const width of [390,1280])test(`unchanged expired review continues to paymen
   await expect(page.getByRole('button',{name:'Refresh reviewed price',exact:true})).toHaveCount(0);
   provider.quote=reviewedQuote({quoteId:'44444444-4444-4444-8444-444444444444',expiresAt:new Date(Date.now()+180_000).toISOString(),review:{terms,conditions:{}}});
   await form.getByRole('button',{name:'Refresh price to pay',exact:true}).click();
-  // Same total and terms: the customer already agreed, so payment opens without a second click.
+  // The refresh only refreshes: the unchanged price waits for its own Agree & pay click.
+  const pay=form.getByRole('button',{name:/^Agree & pay/});
+  await expect(pay).toBeFocused();
+  await page.waitForTimeout(500);
+  expect(provider.requests('/api/payments/create')).toHaveLength(0);
+  await pay.click();
   await expect.poll(()=>provider.requests('/api/payments/create').length).toBe(1);
   expect(provider.requests('/api/payments/create')[0].body).toMatchObject({quoteId:'44444444-4444-4444-8444-444444444444'});
+});
+
+test('Agree & pay clicked as the fare expires refreshes and, unchanged, continues in the same click',async({page,provider})=>{
+  const start=new Date();
+  await page.clock.install({time:start});
+  const terms=[{key:'synthetic-fare',label:'Fare conditions',value:'Standard fare'}];
+  provider.quote=reviewedQuote({expiresAt:new Date(start.getTime()+120_000).toISOString(),review:{terms,conditions:{}}});
+  await openReviewedFlight(page);await fillDomesticTraveller(page);
+  const form=page.locator('#booking-review');
+  const pay=form.getByRole('button',{name:/^Agree & pay/});
+  await expect(pay).toBeVisible();
+  // The clock moves past expiry without re-rendering: the button still says Agree & pay.
+  await page.clock.setSystemTime(new Date(start.getTime()+121_000));
+  provider.quote=reviewedQuote({quoteId:'55555555-5555-4555-8555-555555555555',expiresAt:new Date(start.getTime()+400_000).toISOString(),review:{terms,conditions:{}}});
+  await pay.click();
+  await expect.poll(()=>provider.requests('/api/payments/create').length).toBe(1);
+  expect(provider.requests('/api/payments/create')[0].body).toMatchObject({quoteId:'55555555-5555-4555-8555-555555555555'});
 });
 
 test('dismissing and resuming payment reuses the same order and never claims confirmation', async ({ page, provider }, testInfo) => {

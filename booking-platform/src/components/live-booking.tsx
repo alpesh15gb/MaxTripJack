@@ -372,7 +372,7 @@ function LiveBookingWorkspace({prefill={},routePrefill,adoptRoute,checkoutConfig
   const [promoRevision,setPromoRevision]=useState(0);
   const [extrasResetNotice,setExtrasResetNotice]=useState(false);
   const [extrasRefreshBlockedQuote,setExtrasRefreshBlockedQuote]=useState<string|null>(null);
-  const refreshedContinuation=useRef<{quoteId:string;validate:boolean}|null>(null);
+  const refreshedContinuation=useRef<{quoteId:string;validate:boolean;pay?:boolean}|null>(null);
   const [receivedReviewWindow,setReceivedReviewWindow]=useState<{quoteId:string;refreshAtSeconds:number}|null>(null);
   const [gstEntered,setGstEntered]=useState(false),[emergencyEntered,setEmergencyEntered]=useState(false);
   const [reviewBase,setReviewBase]=useState(0),[now,setNow]=useState<number|null>(null);
@@ -671,11 +671,12 @@ function LiveBookingWorkspace({prefill={},routePrefill,adoptRoute,checkoutConfig
       updateTravellerSummary(form);
       // Only return to Agree & pay when every detail is already complete.
       const complete=pending.validate&&checkGuestFields(form)?.issues.length===0;
-      // A refresh triggered by Agree & pay with the same total and terms carries
-      // straight on to payment: the customer already agreed to exactly this.
+      // A refresh triggered by a click on Agree & pay with the same total and terms
+      // carries straight on to payment: the customer already agreed to exactly this.
+      // A button labelled as a price refresh never opens payment.
       const pay=form.querySelector<HTMLButtonElement>('button.booking-continue');
       // Not when unsaved extras were just cleared: the customer should see that first.
-      if(complete&&!extrasResetNotice&&previousReview&&refreshedReviewUnchanged(previousReview,quote)&&pay?.type==='submit'&&!pay.disabled){form.requestSubmit(pay);return;}
+      if(pending.pay&&complete&&!extrasResetNotice&&previousReview&&refreshedReviewUnchanged(previousReview,quote)&&pay?.type==='submit'&&!pay.disabled){form.requestSubmit(pay);return;}
       requestAnimationFrame(()=>{
         // Changed or incomplete terms demand attention above the form.
         const target=complete&&previousReview&&refreshedReviewUnchanged(previousReview,quote)
@@ -1149,7 +1150,7 @@ const top=pending.getBoundingClientRect().top+window.scrollY;window.scrollTo({to
       }
     }catch(error){if(current(task.id)){setSearchValidation(validating);if(product==='HOTEL'&&fields.get('regionId'))setSearchPrefill(current=>({...current,city:String(fields.get('city')??''),hotelIds:String(fields.get('hotelIds')??''),regionId:String(fields.get('regionId')??''),destinationCursor:String(fields.get('destinationCursor')??''),date:normalizeBookingDate(String(fields.get('date')??'')),end:normalizeBookingDate(String(fields.get('end')??'')),nationality:String(fields.get('nationality')??'106')}));}report(error,task.id);}finally{finish(task.id);}
   }
-  async function review(nextSelection:Selection,renew=false,validateAfterRefresh=false,removeFlightExtras=false){
+  async function review(nextSelection:Selection,renew=false,validateAfterRefresh=false,removeFlightExtras=false,continueToPay=false){
     if(busyRef.current||payment||paymentUncertain||recoveryBlocked)return;
     if(!hasFullSearchResults&&savedHandoff){
       const restored=inspectBookingHandoff(savedHandoff,new Date().getTime(),{userId:checkoutSession?.user.id??null,key:savedHandoff.key});
@@ -1173,7 +1174,7 @@ const top=pending.getBoundingClientRect().top+window.scrollY;window.scrollTo({to
       const value=await api<Quote>('/api/travel/review',{searchId:reviewSearchId,...nextSelection,...(previousQuoteId?{previousQuoteId}:{}),...(removeFlightExtras?{removeFlightExtras:true}:{})},AbortSignal.any([task.signal,deadline.signal]));
       if(current(task.id)){
         setReceivedReviewWindow({quoteId:value.quoteId,refreshAtSeconds:Math.min(60,Math.floor(quoteRemaining(value.expiresAt,new Date().getTime())/3))});
-        refreshedContinuation.current=renew?{quoteId:value.quoteId,validate:validateAfterRefresh}:null;
+        refreshedContinuation.current=renew?{quoteId:value.quoteId,validate:validateAfterRefresh,pay:continueToPay}:null;
         if(!renew){checkoutQuoteIds.current.clear();setTravellersStep(false);}
         checkoutQuoteIds.current.add(value.quoteId);
         setExtrasRefreshBlockedQuote(null);
@@ -1438,7 +1439,8 @@ const top=pending.getBoundingClientRect().top+window.scrollY;window.scrollTo({to
     // requires a separate explicit click against the newly displayed total.
     if(quoteRemaining(quote.expiresAt,new Date().getTime())<=extrasRefreshAt||needsReview){
       if(payment){setMessage('Your reviewed price has expired. Your original order is preserved; check My trips before making another payment.');return;}
-      if(selection)await review(selection,true,true);
+      // Only a click on a button that said Agree & pay may carry on to payment after an unchanged refresh.
+      if(selection)await review(selection,true,true,false,true);
       return;
     }
     if(extrasPending){setMessage(extrasPending==='saving'?'Your flight extras are still updating the total. Try again in a moment.':'Your flight extras could not be added. Try again or discard them in flight extras.');return;}

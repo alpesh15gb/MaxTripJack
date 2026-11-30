@@ -17,7 +17,7 @@ export type TicketSegment = {
   from: TicketPoint; to: TicketPoint; duration: string; stops: string; departure: string;
 };
 export type TicketJourney = {label: string; title: string; segments: TicketSegment[]; layovers: string[]; cancelled: boolean};
-export type TicketPassengerRow = {name: string; sector: string; flight: string; pnr: string; baggage: string; status: string; barcode: string; cancelled: boolean};
+export type TicketPassengerRow = {name: string; sector: string; flight: string; pnr: string; baggage: string; status: string; cancelled: boolean; cancellationPending: boolean};
 export type TicketState = 'ACTIVE' | 'PARTLY_CANCELLED' | 'CANCELLED';
 export type TicketCancellation = {summary: {label: string; value: string}[]; cancelled: string[]};
 export type FlightTicket = {
@@ -26,12 +26,15 @@ export type FlightTicket = {
   state: TicketState; cancellation: TicketCancellation | null; pendingCancellation: boolean;
 };
 /** A supplier-confirmed cancellation. A null scope means the whole booking. */
+export type TicketCancellationScope = {units: string[]; trips: {src: string; dest: string; departureDate: string; travellers: {fn: string; ln: string}[]}[]} | null;
 export type TicketCancellationRecord = {
-  scope: {units: string[]; trips: {src: string; dest: string; departureDate: string; travellers: {fn: string; ln: string}[]}[]} | null;
+  scope: TicketCancellationScope;
   refundMinor: number | null; penaltyMinor: number | null; amendmentId: string | null; confirmedAt: string | Date | null;
 };
 export type TicketCancellationInput = {
   orderCancelled: boolean; records: TicketCancellationRecord[]; pending: boolean;
+  /** Scopes of requests the supplier has not confirmed yet (null = whole booking). Omitted: unknown, so no row is marked. */
+  pendingScopes?: TicketCancellationScope[];
   paidMinor: number | null; refunds: {status: string; amountMinor: number}[];
 };
 const istDateTime = (value: string | Date) => new Intl.DateTimeFormat('en-GB', {day: '2-digit', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata'}).format(new Date(value)).replace(' am', ' AM').replace(' pm', ' PM');
@@ -40,7 +43,7 @@ const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().t
 
 /** Whether one confirmed cancellation removed this traveller from this journey.
  * Units are "trip:traveller"; scope.trips lists only the affected trips, in trip order. */
-function cancelledIn(record: TicketCancellationRecord, journeyIndex: number, first: string, last: string) {
+function cancelledIn(record: {scope: TicketCancellationScope}, journeyIndex: number, first: string, last: string) {
   if (!record.scope) return true;
   const tripIndexes = [...new Set(record.scope.units.map(unit => Number(unit.split(':')[0])))].sort((a, b) => a - b);
   const trip = record.scope.trips[tripIndexes.indexOf(journeyIndex)];
@@ -54,9 +57,11 @@ function cancellationSummary(input: TicketCancellationInput, journeys: TicketJou
   const total = (values: (number | null)[]) => values.length && values.every(v => typeof v === 'number') ? (values as number[]).reduce((a, b) => a + b, 0) : null;
   const charge = total(input.records.map(r => r.penaltyMinor)), refund = total(input.records.map(r => r.refundMinor));
   const done = input.refunds.filter(r => r.status === 'COMPLETED').reduce((a, r) => a + r.amountMinor, 0);
+  // A completed refund smaller than the agreed amount is a partial refund, not "Refunded".
+  const short = refund !== null && done < refund;
   const refundStatus = !input.refunds.length ? (refund === 0 ? 'No refund due' : 'Not started yet')
     : input.refunds.some(r => r.status === 'FAILED') ? 'Needs attention: contact support'
-    : input.refunds.every(r => r.status === 'COMPLETED') ? `Refunded ${ticketMoney(done)}`
+    : input.refunds.every(r => r.status === 'COMPLETED') ? (short ? 'Partly refunded' : `Refunded ${ticketMoney(done)}`)
     : `In progress${done ? ` (${ticketMoney(done)} refunded so far)` : ''}`;
   const summary = [
     {label: 'CANCELLED ON', value: confirmed[0] ? istDateTime(confirmed[0]) : 'Date not recorded'},
@@ -65,6 +70,7 @@ function cancellationSummary(input: TicketCancellationInput, journeys: TicketJou
     {label: 'CANCELLATION CHARGES', value: charge === null ? 'To be confirmed' : ticketMoney(charge)},
     {label: 'REFUND AMOUNT', value: refund === null ? 'To be confirmed' : ticketMoney(refund)},
     {label: 'REFUND STATUS', value: refundStatus},
+    ...(short && done > 0 ? [{label: 'REFUNDED SO FAR', value: ticketMoney(done)}] : []),
   ];
   const whole = input.orderCancelled && input.records.every(r => !r.scope);
   const cancelled = whole ? ['All passengers and flights on this booking']
@@ -106,22 +112,6 @@ function fareFor(trip: Obj, type: string) {
   return obj(fares[type] ?? fares.ADULT);
 }
 const isIndia = (country: string) => !country || /^(in|india)$/i.test(country);
-
-/** IATA BCBP (Resolution 792) mandatory items for one leg: 60 characters. */
-export function boardingPassData(input: {lastName: string; firstName: string; title?: string; pnr: string; from: string; to: string; carrier: string; flightNumber: string; departure: string; cabin: string; seat?: string}) {
-  const clean = (value: string) => value.toUpperCase().normalize('NFKD').replace(/[^A-Z ]/g, '').replace(/\s+/g, ' ').trim();
-  const name = `${clean(input.lastName)}/${clean(input.firstName)}${input.title ? ` ${clean(input.title)}` : ''}`.slice(0, 20).padEnd(20);
-  const fixed = (value: string, length: number) => value.toUpperCase().slice(0, length).padEnd(length);
-  const flight = /^(\d{1,4})([A-Z]?)$/.exec(input.flightNumber.toUpperCase().replace(/\s/g, ''));
-  const flightField = flight ? `${flight[1].padStart(4, '0')}${flight[2] || ' '}` : fixed(input.flightNumber, 5);
-  const parts = localParts(input.departure);
-  const julian = parts ? String(Math.round((Date.UTC(parts.y, parts.m - 1, parts.d) - Date.UTC(parts.y, 0, 0)) / 86400000)).padStart(3, '0') : '   ';
-  const cabin = /first/i.test(input.cabin) ? 'F' : /business/i.test(input.cabin) ? 'C' : /premium/i.test(input.cabin) ? 'W' : 'Y';
-  const seat = /^(\d{1,3})([A-Z])$/.exec((input.seat ?? '').toUpperCase());
-  const seatField = seat ? `${seat[1].padStart(3, '0')}${seat[2]}` : '    ';
-  // M = format, 1 = legs, E = electronic ticket; blank check-in sequence; 0 = not checked in; 00 = no conditional items.
-  return `M1${name}E${fixed(input.pnr, 7)}${fixed(input.from, 3)}${fixed(input.to, 3)}${fixed(input.carrier, 3)}${flightField}${julian}${cabin}${seatField}     000`;
-}
 
 export function flightTicket(input: {supplier: unknown; review: unknown; travellers: {ti?: string; fN?: string; lN?: string; pt?: string}[]; reference: string; createdAt: string | Date; criteria: Obj; status: string; cancellation?: TicketCancellationInput}): FlightTicket {
   const cancellation: TicketCancellationInput = input.cancellation ?? {orderCancelled: false, records: [], pending: false, paidMinor: null, refunds: []};
@@ -171,19 +161,19 @@ export function flightTicket(input: {supplier: unknown; review: unknown; travell
     journeys.forEach((journey, index) => {
       const fare = fareFor(priced(index), type), bI = obj(fare.bI);
       const cancelled = cancellation.orderCancelled || cancellation.records.some(record => cancelledIn(record, index, str(traveller.fN), str(traveller.lN)));
+      // Requested but not yet confirmed: still booked and valid for travel.
+      const cancellationPending = !cancelled && (cancellation.pendingScopes ?? []).some(scope => cancelledIn({scope}, index, str(traveller.fN), str(traveller.lN)));
       journey.segments.forEach(segment => {
         const key = `${segment.from.code}-${segment.to.code}`;
-        const pnr = str(pnrDetails[key]) || Object.values(pnrDetails).map(str).find(Boolean) || '';
+        // Only this leg's own airline PNR: a connecting leg can have a different PNR from another airline.
+        const pnr = str(pnrDetails[key]);
         if (pnr) pnrs.add(pnr);
-        const seat = seats.get(segment.id) ?? '';
-        if (seat) seatsChosen++;
+        if (seats.get(segment.id)) seatsChosen++;
         passengers.push({
           name: type === 'ADULT' ? name : `${name} (${type.toLowerCase()})`,
           sector: `${segment.from.code} - ${segment.to.code}`, flight: segment.flight, pnr: pnr || 'Pending',
           baggage: `${str(bI.iB) || 'Not supplied'} | ${str(bI.cB) || 'Not supplied'}`,
-          status: cancelled ? 'Cancelled' : str(tickets[key]) || ticketed ? 'Ticketed' : 'Confirmed', cancelled, journey: index,
-          // No scannable travel data for a cancelled passenger or flight.
-          barcode: cancelled ? '' : boardingPassData({lastName: str(traveller.lN), firstName: str(traveller.fN), title: str(traveller.ti), pnr, from: segment.from.code, to: segment.to.code, carrier: segment.carrier, flightNumber: segment.flightNumber, departure: segment.departure, cabin: segment.cabin, seat}),
+          status: cancelled ? 'Cancelled' : cancellationPending ? 'Cancellation requested' : str(tickets[key]) || ticketed ? 'Ticketed' : 'Confirmed', cancelled, cancellationPending, journey: index,
         });
       });
     });
@@ -202,7 +192,7 @@ export function flightTicket(input: {supplier: unknown; review: unknown; travell
     pnr: [...pnrs].join(', ') || 'Pending',
     bookedOn: istDateTime(input.createdAt),
     airline: airlines.join(' / ') || 'Not supplied',
-    journeys, passengers: passengers.map(row => ({name: row.name, sector: row.sector, flight: row.flight, pnr: row.pnr, baggage: row.baggage, status: row.status, barcode: row.barcode, cancelled: row.cancelled})), cabinAllowance,
+    journeys, passengers: passengers.map(row => ({name: row.name, sector: row.sector, flight: row.flight, pnr: row.pnr, baggage: row.baggage, status: row.status, cancelled: row.cancelled, cancellationPending: row.cancellationPending})), cabinAllowance,
     state, cancellation: cancellationSummary({...cancellation, orderCancelled: state === 'CANCELLED'}, journeys), pendingCancellation: cancellation.pending && state !== 'CANCELLED',
     seatsNote: seatsChosen ? 'Seats as selected at booking' : 'Seat & meal: not selected',
     international: segments.some(s => !isIndia(s.from.country) || !isIndia(s.to.country)),
@@ -221,14 +211,23 @@ export function ticketNotes(ticket: FlightTicket) {
     ...(ticket.pnr !== 'Pending' ? [`Quote the Airline PNR (${ticket.pnr}) if you contact the airline about this cancellation.`] : []),
   ];
   const partly = ticket.state === 'PARTLY_CANCELLED' ? ['Some passengers or flights on this booking are cancelled. Only rows marked Ticketed or Confirmed are valid for travel.', ...refundNotes] : [];
-  const pending = ticket.pendingCancellation ? ['A cancellation request for this booking is in progress. Until it is confirmed, the flights shown remain booked.'] : [];
+  const marked = ticket.passengers.some(row => row.cancellationPending);
+  const pending = ticket.pendingCancellation ? [`A cancellation request is in progress${marked ? ' for the rows marked Cancellation requested' : ''}. Until it is confirmed, those flights remain booked and valid for travel.`] : [];
+  // Check-in deadlines differ by airline: give figures only where the airline publishes them.
+  // IndiGo: https://www.goindigo.in/travel-information/en/airport-check-in-requirements.html
+  const carriers = new Set(ticket.journeys.flatMap(j => j.segments.map(s => s.carrier)));
+  const indigoOnly = carriers.size === 1 && carriers.has('6E');
+  const checkIn = indigoOnly
+    ? ticket.international ? 'IndiGo recommends reaching the airport at least 4 hours before departure. Check-in counters close 75 minutes and boarding gates 25 minutes before departure.'
+      : 'IndiGo recommends reaching the airport at least 2 hours before departure. Check-in counters close 60 minutes and boarding gates 25 minutes before departure.'
+    : `Reach the airport at least ${ticket.international ? 3 : 2} hours before departure. Check-in and boarding deadlines are set by each airline; check them with the airline before you travel.`;
   return [...partly, ...pending,
-    ticket.international ? 'Please reach the airport 3 hours before departure. Check-in counters close 60 minutes before departure.' : 'Please reach the airport at least 2 hours before departure. Check-in counters usually close 45 minutes before departure.',
+    checkIn,
     ticket.cabinAllowance ? `Cabin baggage must not weigh more than ${ticket.cabinAllowance}.` : 'Check your cabin baggage allowance with the airline before you travel.',
     ticket.international ? 'Carry your passport and photo identification; you will need them at check-in.' : 'Carry a valid government photo ID; you will need it at check-in.',
-    ...(ticket.pnr !== 'Pending' ? [`Use the Airline PNR (${ticket.pnr}) for all correspondence directly with the airline.`] : []),
+    ...(ticket.pnr !== 'Pending' ? ['Use the Airline PNR shown for each flight when you contact that airline directly.'] : []),
     ...(ticket.international ? ['Check visa and entry requirements for every country on your route before you travel.'] : []),
     ...(ticket.ticketed ? [] : ['The airline has confirmed this booking. Ticket numbers have not been issued yet.']),
-    'The barcode holds your booking details for reference. The airline issues your boarding pass at check-in.',
+    'This e-ticket is not a boarding pass. The airline issues your boarding pass at web or airport check-in.',
   ];
 }

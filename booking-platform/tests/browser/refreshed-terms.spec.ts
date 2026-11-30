@@ -367,9 +367,10 @@ test('flight extras save on choice, and a failed or rejected save blocks payment
 
 test('connecting-flight extras ask for baggage once per journey and one labelled meal per flight',async({page,provider})=>{
  provider.quote=flightQuote([fare()]);
- const bag={kind:'BAGGAGE',code:'BAG5',label:'5 Kg',amountMinor:150000},meal=(code:string)=>({kind:'MEAL',code,label:'Vegetarian meal',amountMinor:40000});
+ const bag={kind:'BAGGAGE',code:'BAG5',label:'5 Kg',amountMinor:150000},bag10={kind:'BAGGAGE',code:'BAG10',label:'10 Kg',amountMinor:300000},meal=(code:string)=>({kind:'MEAL',code,label:'Vegetarian meal',amountMinor:40000});
+ // 10 Kg is offered on the first flight only, so it cannot be booked for the connection.
  provider.overrides['GET /api/travel/checkout-extras']={body:{segments:[
-  {id:'leg-1',tripIndex:0,label:'HYD → BOM',options:[bag,meal('VG1')]},
+  {id:'leg-1',tripIndex:0,label:'HYD → BOM',options:[bag,bag10,meal('VG1')]},
   {id:'leg-2',tripIndex:0,label:'BOM → MLE',options:[bag,meal('VG2')]},
  ],travellerTypes:['ADULT'],choices:[]}};
  provider.overrides['POST /api/travel/checkout-extras']={body:{totalMinor:694000}};
@@ -378,10 +379,26 @@ test('connecting-flight extras ask for baggage once per journey and one labelled
  await page.getByRole('button',{name:'Choose flight extras',exact:true}).click();
  const traveller=form(page).getByRole('group',{name:'Traveller 1 · adult'});
  await expect(traveller.getByRole('combobox')).toHaveCount(3);
- await expect(traveller.getByRole('combobox',{name:'Extra baggage · HYD to MLE'})).toBeVisible();
+ const baggage=traveller.getByRole('combobox',{name:'Extra baggage · HYD to MLE'});
+ await expect(baggage).toBeVisible();
+ await expect(baggage.locator('option')).toHaveText(['No extra baggage',/^5 Kg/]);
  await expect(traveller.getByRole('combobox',{name:'Meal · HYD → BOM'})).toBeVisible();
  await expect(traveller.getByRole('combobox',{name:'Meal · BOM → MLE'})).toBeVisible();
  await traveller.getByRole('combobox',{name:'Meal · BOM → MLE'}).selectOption('VG2');
  await expect.poll(()=>provider.requests('/api/travel/checkout-extras').filter(call=>call.method==='POST').length).toBe(1);
  expect(provider.requests('/api/travel/checkout-extras').filter(call=>call.method==='POST')[0].body).toMatchObject({choices:[{segmentId:'leg-2',travellerIndex:0,kind:'MEAL',code:'VG2'}]});
+});
+
+test('a connection whose flights share no baggage option offers no extra baggage',async({page,provider})=>{
+ provider.quote=flightQuote([fare()]);
+ provider.overrides['GET /api/travel/checkout-extras']={body:{segments:[
+  {id:'leg-1',tripIndex:0,label:'HYD → BOM',options:[{kind:'BAGGAGE',code:'BAG5',label:'5 Kg',amountMinor:150000},{kind:'MEAL',code:'VG1',label:'Vegetarian meal',amountMinor:40000}]},
+  {id:'leg-2',tripIndex:0,label:'BOM → MLE',options:[]},
+ ],travellerTypes:['ADULT'],choices:[]}};
+ await openFlight(page);await fillTraveller(page);
+ await page.locator('.checkout-optional-extras > summary').click();
+ await page.getByRole('button',{name:'Choose flight extras',exact:true}).click();
+ const traveller=form(page).getByRole('group',{name:'Traveller 1 · adult'});
+ await expect(traveller.getByRole('combobox',{name:'Meal · HYD → BOM'})).toBeVisible();
+ await expect(traveller.getByRole('combobox',{name:/^Extra baggage/})).toHaveCount(0);
 });

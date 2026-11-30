@@ -162,12 +162,14 @@ function TravellerExtras({index, type, segments, choices, disabled, onChoose}: {
   onChoose: (segment: CheckoutSegment, travellerIndex: number, kind: CheckoutChoice["kind"], code: string) => void;
 }) {
   const ends = (label: string) => label.split(/\s+(?:→|to|-)\s+/);
-  const rows = segments.flatMap((segment, position) => (["BAGGAGE", "MEAL"] as const).flatMap(kind => {
-    const options = segment.options.filter(option => option.kind === kind);
-    if (!options.length) return [];
+  const rows = segments.flatMap(segment => (["BAGGAGE", "MEAL"] as const).flatMap(kind => {
     const trip = segments.filter(item => item.tripIndex === segment.tripIndex);
-    // Baggage covers the whole connecting journey: one choice, on its first flight that offers it.
-    if (kind === "BAGGAGE" && segments.findIndex(item => item.tripIndex === segment.tripIndex && item.options.some(option => option.kind === "BAGGAGE")) !== position) return [];
+    // Baggage is booked on every flight of the journey, so a connection offers only the codes that
+    // every one of its flights accepts, shown once on the first flight. Anything else cannot be booked.
+    if (kind === "BAGGAGE" && trip[0] !== segment) return [];
+    const options = segment.options.filter(option => option.kind === kind
+      && (kind !== "BAGGAGE" || trip.every(item => item.options.some(other => other.kind === "BAGGAGE" && other.code === option.code))));
+    if (!options.length) return [];
     const label = kind === "MEAL" ? `${optionLabels.MEAL} · ${segment.label}`
       : `${optionLabels.BAGGAGE} · ${trip.length > 1 ? `${ends(trip[0].label)[0]} to ${ends(trip.at(-1)!.label).at(-1)}` : segment.label}`;
     const selected = choices.find(choice => choice.kind === kind && choice.travellerIndex === index
