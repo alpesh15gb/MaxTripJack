@@ -5,6 +5,7 @@ import {searchSchema,day} from './providers/contracts';
 import {bookingSearchUrl} from './booking-search-state';
 import {indiaToday,estimatedFare,journeyMinutes,flightStops,groupLabel,orderedGroups,type Flight} from './booking-presentation';
 import {matchesFlightAirlineQuery,matchesFlightStops} from './flight-results';
+import {comparableFareEstimate} from './fare-display';
 import {travelDateLabel,travelTimeLabel} from './travel-date';
 import {packageSlug} from './travel-packages';
 import {getPublicPage} from './public-pages';
@@ -159,8 +160,22 @@ export function createMaxAiTools(request:Request,dependencies:Dependencies={}){
           const href='/book?'+new URLSearchParams({product:'FLIGHT',flightSearch:searchId,...(nonstopOnly?{flightStops:'0'}:{}),...(airlineQuery?{flightAirlineQuery:airlineQuery}:{}),...(sort!=='price'?{flightSort:sort}:{})}),action={label:'Compare flights and fares',href};
           const cards:MaxAiCard[]=[],summaries:Record<string,unknown>[]=[];
           const travellers=criteria.adults+criteria.children+criteria.infants;
+          // One-way price results: three labelled picks (best value, lowest fare, fastest),
+          // merged when one flight wins several, each opening its own cheapest fare at review.
+          const oneWay=Object.keys(groups).length===1&&Boolean(groups.ONWARD?.length)&&sort==='price';
+          const picks=new Map<Flight,string[]>();
+          if(oneWay){
+            const list=groups.ONWARD,minutes=(flight:Flight)=>journeyMinutes(flight,'ONWARD')??Infinity;
+            const priced=list.filter(flight=>Number.isFinite(estimatedFare(flight)));
+            // ₹25 a minute: a much quicker flight is worth a little more.
+            const best=[...priced].sort((a,b)=>(estimatedFare(a)+Math.min(minutes(a),1440)*2500)-(estimatedFare(b)+Math.min(minutes(b),1440)*2500))[0];
+            const fastest=[...list].sort((a,b)=>minutes(a)-minutes(b)||estimatedFare(a)-estimatedFare(b))[0];
+            for(const [flight,label] of [[best,'Best value'],[priced[0],'Lowest fare'],[fastest,'Fastest']] as const)if(flight)picks.set(flight,[...(picks.get(flight)??[]),label]);
+          }
+          const cheapestFareId=(flight:Flight)=>[...flight.totalPriceList].sort((a,b)=>(comparableFareEstimate(a,'INR')??Infinity)-(comparableFareEstimate(b,'INR')??Infinity))[0]?.id;
           for(const group of orderedGroups(groups)){
-            const groupCards=groups[group].slice(0,3).map((flight,index)=>{
+            const shown=oneWay?[...picks.keys()]:groups[group].slice(0,3);
+            const groupCards=shown.map((flight,index)=>{
               const first=flight.sI[0],last=flight.sI.at(-1)!,amount=safeMinor(estimatedFare(flight)),minutes=journeyMinutes(flight,group),stops=flightStops(flight,group);
               const title=[...new Set(flight.sI.map(segment=>text(segment.fD.aI.name)))].join(' + ');
               const basis=`Estimated ${groupLabel(group).toLowerCase()} total · ${travellers} traveller${travellers===1?'':'s'}`;
@@ -169,9 +184,15 @@ export function createMaxAiTools(request:Request,dependencies:Dependencies={}){
                 ...(group==='COMBO'?['Complete itinerary; inspect all included flights before choosing.']:[`${stops===0?'Non-stop':`${stops} stop${stops===1?'':'s'}`}${minutes!==null?` · ${Math.floor(minutes/60)}h ${minutes%60}m`:''}`]),
                 'Availability, baggage, cancellation terms and final price are checked at review.'];
               summaries.push({group,airline:title,from:first.da.code,to:last.aa.code,departure:first.dt,arrival:last.at,priceMinor:amount??null,currency:'INR',priceBasis:basis,stops,durationMinutes:minutes});
-              return {id:`${searchId}:${group}:${index}`,type:'flight' as const,title,subtitle:`${groupLabel(group)} · ${first.da.code} → ${last.aa.code}`,details,...(amount!==undefined?{priceMinor:amount,currency:'INR',basis}:{}),action};
+              const fareId=oneWay?cheapestFareId(flight):undefined;
+              const pickHref=fareId?`${href}&${new URLSearchParams({flightPick:fareId})}`:undefined;
+              const cardAction=pickHref&&isMaxAiActionHref(pickHref)?{label:'Book this flight',href:pickHref}:action;
+              const badge=picks.get(flight)?.join(' · ');
+              return {id:`${searchId}:${group}:${index}`,type:'flight' as const,title,subtitle:`${groupLabel(group)} · ${first.da.code} → ${last.aa.code}`,details,...(amount!==undefined?{priceMinor:amount,currency:'INR',basis}:{}),...(badge?{badge}:{}),action:cardAction};
             });cards.push(...groupCards);
           }
+          const total=Object.values(groups).reduce((sum,list)=>sum+list.length,0);
+          if(oneWay&&total>cards.length)action.label=`Show all ${total} flights`;
           return {model:{status:'ok',product:'FLIGHT',checkedAt:now().toISOString(),criteria:{...criteria,...(nonstopOnly?{nonstopOnly}:{}),sort,...(airlineQuery?{airlineQuery}:{}),...(maxTotalRupees!==undefined?{maxTotalRupees}:{})},unsupportedFilters:groups.COMBO?.length?[...(nonstopOnly?['nonstopOnly']:[]),...(sort==='duration'?['durationSort']:[])]:[],groupCounts:Object.fromEntries(Object.entries(groups).map(([key,value])=>[key,value.length])),results:summaries,
             notice:'Customer price estimates only. Return-group fares require compatibility checks and are not a combined return total. Cards open the same owned search; select and review on the booking screen.'},cards:cards.slice(0,12),actions:[action]};
         }

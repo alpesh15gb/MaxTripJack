@@ -1349,6 +1349,24 @@ const top=pending.getBoundingClientRect().top+window.scrollY;window.scrollTo({to
     // One owned snapshot per route/account boundary; superseded work is discarded.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   },[]);
+  // "Book this flight" from Max AI: once its own one-way search is restored, open that
+  // fare's review directly. The usual review, price and payment checks all still apply.
+  const flightPickHandled=useRef(false);
+  useEffect(()=>{
+    const pick=prefill.flightPick;
+    if(flightPickHandled.current||!pick||!results||results.searchId!==prefill.flightSearch||quote||busy||payment||paymentUncertain||recoveryBlocked)return;
+    flightPickHandled.current=true;
+    const url=new URL(window.location.href);url.searchParams.delete('flightPick');window.history.replaceState(window.history.state,'',url);
+    const groups=results.results.searchResult?.tripInfos??{};
+    const available=Object.keys(groups).length===1&&Boolean(groups.ONWARD?.some(flight=>flight.totalPriceList.some(fare=>fare.id===pick)));
+    const timer=setTimeout(()=>{
+      if(available)void review({priceIds:[pick]});
+      else setMessage('That fare is no longer in these results. Choose a flight below.');
+    },0);
+    return()=>clearTimeout(timer);
+    // Runs once when the chat's search has loaded.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[results,quote,busy,payment,paymentUncertain,recoveryBlocked]);
   useEffect(()=>{
     if(snapshotRead.current||prefill.resumeSelection==='1'||!prefill.browseSearch||prefill.searchInvalid)return;
     snapshotRead.current=true;autoSearchStarted.current=true;

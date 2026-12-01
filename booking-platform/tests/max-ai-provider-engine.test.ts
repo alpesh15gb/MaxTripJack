@@ -117,7 +117,9 @@ test('first service qualification returns useful questions with zero provider or
     let modelCalls=0,toolCalls=0;
     const result=await runMaxAiTurn({message,history:[]},{definitions:[definition],runner:{run:async()=>{toolCalls++;throw Error('A qualification must not search or submit');}},complete:async()=>{modelCalls++;throw Error('A narrow first request must not wait for the gateway');}});
     assert.equal(modelCalls,0,message);assert.equal(toolCalls,0,message);
-    assert.equal(result.metrics.modelCalls,0);assert.equal(result.metrics.fastPath,'qualification');
+    // A flight request starts the scripted steps (first question with one-tap answers).
+    assert.equal(result.metrics.modelCalls,0);assert.equal(result.metrics.fastPath,/flight/.test(message)?'flight_steps':'qualification');
+    if(/flight/.test(message))assert.ok(result.suggestions?.includes('Mumbai'),message);
     assert.equal(result.enquiryDraft,undefined);assert.equal(result.cards.length,0);
     assert.ok(result.reply.includes('?'),message);
     assert.deepEqual(trimMaxAiConversation(result.history),result.history);
@@ -284,4 +286,29 @@ test('direct own-trip intent uses the current allowed read tool without sending 
     if(expected.model.status==='access_required')assert.match(result.reply,/verification or permission/);
     if(expected.model.status==='ok'&&expected.model.count===0)assert.match(result.reply,/No bookings were found/);
   }
+});
+
+test('scripted flight steps search without a model call and carry the trip to the next turn',async()=>{
+  const {runMaxAiTurn}=await loaded;let modelCalls=0;const searched:unknown[]=[];
+  const card={id:'step-result',type:'flight' as const,title:'Actual airline',subtitle:'BOM → BLR',details:[],priceMinor:500000,currency:'INR',badge:'Best value',action:{label:'Book this flight',href:'/book?product=FLIGHT'}};
+  const options={definitions:[definition],today:'2026-12-01',runner:{run:async(name:string,args:unknown)=>{assert.equal(name,'search_flights');searched.push(args);return {model:{status:'ok'},cards:[card],actions:[]};}},complete:async()=>{modelCalls++;throw Error('The scripted steps must not wait for the model');}};
+  const first=await runMaxAiTurn({message:'Mumbai to Bengaluru on 10 Dec',history:[]},options);
+  assert.equal(modelCalls,0);assert.equal(first.metrics.fastPath,'flight_steps_search');
+  assert.deepEqual(searched[0],{from:'BOM',to:'BLR',date:'2026-12-10',adults:1,cabin:'ECONOMY'});
+  assert.match(first.reply,/Mumbai \(BOM\) → Bengaluru \(BLR\)/);assert.equal(first.cards[0].badge,'Best value');
+  assert.ok(first.suggestions?.includes('2 adults'));
+  const second=await runMaxAiTurn({message:'2 adults',history:first.history,flow:first.flow},options);
+  assert.equal(modelCalls,0);assert.deepEqual(searched[1],{from:'BOM',to:'BLR',date:'2026-12-10',adults:2,cabin:'ECONOMY'});
+  assert.deepEqual(trimMaxAiConversation(second.history),second.history);
+});
+
+test('the sealed conversation carries the scripted trip and rejects a malformed one',async()=>{
+  const {openMaxAiConversationState}=await import('../src/lib/max-ai-conversation');
+  const actor={userId:'guest_synthetic',companyId:null},env={MAX_AI_CONVERSATION_SECRET:'synthetic-conversation-secret-for-unit-tests-0123456789'};
+  const messages:MaxAiMessage[]=[{role:'user',content:'Mumbai to Bengaluru'},{role:'assistant',content:'Which date do you want to fly?'}];
+  const token=sealMaxAiConversation(messages,actor,{env,flow:{from:'BOM',to:'BLR',searched:false}});
+  assert.deepEqual(openMaxAiConversationState(token,actor,{env}),{messages,flow:{from:'BOM',to:'BLR',searched:false}});
+  assert.deepEqual(openMaxAiConversation(token,actor,{env}),messages);
+  const unchecked=sealMaxAiConversation(messages,actor,{env,flow:{from:'not-a-code'} as never});
+  assert.equal(openMaxAiConversationState(unchecked,actor,{env})?.flow,undefined,'an invalid trip is never sealed');
 });

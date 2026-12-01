@@ -23,7 +23,7 @@ const starters = [
   {icon: 'spark', label: 'Plan a trip', message: 'Help me plan my next trip.'},
 ] as const;
 type IconName = 'spark' | 'flight' | 'hotel' | 'trip' | 'passport' | 'shield' | 'cruise' | 'send' | 'close' | 'plus' | 'arrow' | 'stop';
-type ChatMessage = {id: number; role: 'user' | 'assistant'; text: string; cards?: MaxAiCard[]; actions?: MaxAiAction[]; notice?: string; enquiryDraft?: EnquiryDraft};
+type ChatMessage = {id: number; role: 'user' | 'assistant'; text: string; cards?: MaxAiCard[]; actions?: MaxAiAction[]; notice?: string; enquiryDraft?: EnquiryDraft; suggestions?: string[]};
 type FailedRequest = {message: string; token?: string};
 const timeoutText = 'Max AI took too long to respond. You can retry or use the booking links below.';
 type DraftRequest = {text:string} | null;
@@ -64,11 +64,13 @@ function responsePayload(value: unknown): MaxAiResponse | null {
       typeof card.subtitle === 'string' && card.subtitle.length <= 800 && Array.isArray(card.details) && card.details.length <= 12 &&
       card.details.every(detail => typeof detail === 'string' && detail.length <= 800) && action(card.action) &&
       (card.priceMinor === undefined || (Number.isSafeInteger(card.priceMinor) && card.priceMinor >= 0)) &&
-      (card.currency === undefined || typeof card.currency === 'string') && (card.basis === undefined || typeof card.basis === 'string'));
+      (card.currency === undefined || typeof card.currency === 'string') && (card.basis === undefined || typeof card.basis === 'string') &&
+      (card.badge === undefined || (typeof card.badge === 'string' && card.badge.length <= 80)));
   });
   const enquiry = enquiryDraftSchema.safeParse(payload.enquiryDraft);
+  const suggestions = Array.isArray(payload.suggestions) ? payload.suggestions.filter((item): item is string => typeof item === 'string' && item.trim().length > 0 && item.length <= 60).slice(0, 6) : [];
   return {
-    reply: payload.reply, cards, actions: payload.actions.slice(0, 8).filter(action),
+    reply: payload.reply, cards, actions: payload.actions.slice(0, 8).filter(action), ...(suggestions.length ? {suggestions} : {}),
     conversationToken: typeof payload.conversationToken === 'string' && payload.conversationToken.length <= 50 * 1024 ? payload.conversationToken : undefined,
     notice: typeof payload.notice === 'string' ? payload.notice.slice(0, 1_000) : undefined,
     ...(enquiry.success ? {enquiryDraft: enquiry.data} : {}),
@@ -94,7 +96,7 @@ function messageActions(message: {cards?: MaxAiCard[]; actions?: {label: string;
 function ResultCard({card, onNavigate, showAction = true}: {card: MaxAiCard; onNavigate: () => void; showAction?: boolean}) {
   const label = {flight: 'Flight option', hotel: 'Hotel option', package: 'Holiday package', trip: 'Your booking'}[card.type];
   return <article className={`max-ai-result max-ai-result--${card.type}`} aria-label={card.title}>
-    <div className="max-ai-result-kind"><AiIcon name={card.type === 'package' ? 'spark' : card.type} size={15}/>{label}</div>
+    <div className="max-ai-result-kind"><AiIcon name={card.type === 'package' ? 'spark' : card.type} size={15}/>{label}{card.badge && <span className="max-ai-result-badge">{card.badge}</span>}</div>
     <h3>{card.title}</h3>
     {card.subtitle && <p className="max-ai-result-subtitle">{card.subtitle}</p>}
     {card.details.length > 0 && <ul>{card.details.map((detail, index) => <li key={index}>{detail}</li>)}</ul>}
@@ -203,7 +205,7 @@ function Conversation({open, pathname, cancelRef, nextDraft, onNavigate}: {nextD
       if (!result) throw new Error('Max AI returned an incomplete response. Please try again.');
       if (generation.current !== current || controller.signal.aborted) return;
       token.current = result.conversationToken;
-      setMessages(previous => [...previous.slice(-23), {id: ++sequence.current, role: 'assistant', text: result.reply, cards: result.cards, actions: result.actions, notice: result.notice, enquiryDraft: result.enquiryDraft}]);
+      setMessages(previous => [...previous.slice(-23), {id: ++sequence.current, role: 'assistant', text: result.reply, cards: result.cards, actions: result.actions, notice: result.notice, enquiryDraft: result.enquiryDraft, suggestions: result.suggestions}]);
     } catch (cause) {
       if (generation.current !== current) return;
       setError(cause instanceof Error && cause.name !== 'AbortError' ? cause.message : 'The response was stopped. Please try again when you are ready.');
@@ -233,6 +235,7 @@ function Conversation({open, pathname, cancelRef, nextDraft, onNavigate}: {nextD
         {message.enquiryDraft && <MaxAiEnquiry draft={message.enquiryDraft} superseded={messages.slice(index + 1).some(later => later.enquiryDraft?.service === message.enquiryDraft?.service)}/>}
         {messageActions(message).length > 0 && <div className="max-ai-actions">{messageActions(message).map((item, actionIndex) => <Link href={item.href} prefetch={false} onClick={onNavigate} key={`${item.href}-${actionIndex}`}>{item.label}<AiIcon name="arrow" size={15}/></Link>)}</div>}
         {message.notice && <p className="max-ai-result-notice">{message.notice}</p>}
+        {message.role === 'assistant' && index === messages.length - 1 && !busy && Boolean(message.suggestions?.length) && <div className="max-ai-suggestions" role="group" aria-label="Quick replies">{message.suggestions?.map(item => <button type="button" key={item} onClick={() => void send(item)}>{item}</button>)}</div>}
       </div>)}
       {busy && <div className="max-ai-working" role="status"><span aria-hidden="true"><i/><i/><i/></span>Max AI is working on your request…</div>}
       {stopped && <p className="max-ai-stopped" role="status">Response stopped. You can retry the same message or edit it.</p>}

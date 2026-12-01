@@ -137,3 +137,22 @@ test('switching product supersedes a held AI flight snapshot without restoring s
     expect(provider.requests('/api/travel/search')).toHaveLength(0);
   }finally{release();}
 });
+
+test('Book this flight from Max AI opens that fare at review without choosing it again',async({page,provider})=>{
+  const pick=flight('ONWARD','picked-fare'),other=flight('ONWARD','other-fare');other.sI[0].dt=`${departure}T15:00:00`;
+  provider.overrides['POST /api/travel/flight-search-snapshot']={body:{...snapshot(),results:{searchResult:{tripInfos:{ONWARD:[other,pick]}}}}};
+  provider.quote=reviewedQuote();
+  await page.goto(`/book?product=FLIGHT&flightSearch=${searchId}&flightPick=picked-fare`);
+  await expect.poll(()=>provider.requests('/api/travel/review').length).toBe(1);
+  expect(provider.requests('/api/travel/review')[0].body).toMatchObject({searchId,priceIds:['picked-fare']});
+  await expect(page.locator('#booking-review')).toBeVisible();
+  await expect(page).not.toHaveURL(/flightPick=/);
+  expect(provider.requests('/api/payments/create')).toHaveLength(0);
+});
+
+test('a picked fare that is no longer in the results asks the customer to choose',async({page,provider})=>{
+  provider.overrides['POST /api/travel/flight-search-snapshot']={body:{...snapshot(),results:{searchResult:{tripInfos:{ONWARD:[flight('ONWARD','still-here')]}}}}};
+  await page.goto(`/book?product=FLIGHT&flightSearch=${searchId}&flightPick=gone-fare`);
+  await expect(page.getByText('That fare is no longer in these results. Choose a flight below.')).toBeVisible();
+  expect(provider.requests('/api/travel/review')).toHaveLength(0);
+});

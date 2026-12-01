@@ -8,6 +8,7 @@ import {isMaxAiActionHref} from './max-ai-contract';
 import {indiaToday} from './booking-presentation';
 import {maxAiFastPath} from './max-ai-fast-path';
 import {maxAiFlightIntent} from './max-ai-flight-intent';
+import {nextFlightStep,type FlightFlow} from './max-ai-flight-flow';
 import {maxAiModelScope} from './max-ai-model-scope';
 import {enquiryDraftSchema,enquiryServiceLabels,type EnquiryDraft} from './travel-enquiry-contract';
 export {maxAiSensitiveMessage} from './max-ai-sensitive';
@@ -26,7 +27,7 @@ export function maxAiPageContext(value:unknown){
 }
 
 /** Only server-executed tools can create result cards/actions. Model text cannot. */
-export async function runMaxAiTurn(input:{message:string;history:MaxAiMessage[];page?:string},options:{runner:MaxAiToolRunner;definitions:MaxAiFunction[];signal?:AbortSignal;complete?:Completion;today?:string}){
+export async function runMaxAiTurn(input:{message:string;history:MaxAiMessage[];page?:string;flow?:FlightFlow},options:{runner:MaxAiToolRunner;definitions:MaxAiFunction[];signal?:AbortSignal;complete?:Completion;today?:string}){
   const started=performance.now();
   const messages:MaxAiMessage[]=[...input.history,{role:'user',content:input.message}];
   const cards:MaxAiCard[]=[],actions:MaxAiAction[]=[];
@@ -36,15 +37,34 @@ export async function runMaxAiTurn(input:{message:string;history:MaxAiMessage[];
   const signal=options.signal??AbortSignal.timeout(80000);
   let toolCount=0,modelCalls=0,providerMs=0,toolMs=0,notice:string|undefined,enquiryDraft:EnquiryDraft|undefined;
   let fastPath='model';
+  let flow=input.flow,suggestions:string[]|undefined;
   const complete=options.complete??completeMaxAi;
-  const finalize=(reply:string)=>{
+  const finalize=(reply:string,appAuthored=false)=>{
     const uniqueCards=[...new Map(cards.filter(card=>isMaxAiActionHref(card.action.href)).map(card=>[card.id,card])).values()].slice(0,10);
     const uniqueActions=[...new Map(actions.filter(action=>isMaxAiActionHref(action.href)).map(action=>[action.href,action])).values()].slice(0,5);
-    let safe=finalizeMaxAiNarrative(reply,uniqueCards,uniqueActions,input.message);
+    // Model text is checked against the results; text the app wrote from them is kept as written.
+    let safe=appAuthored?reply:finalizeMaxAiNarrative(reply,uniqueCards,uniqueActions,input.message);
     if(enquiryDraft){const review=`Review your ${enquiryServiceLabels[enquiryDraft.service].toLowerCase()} enquiry below. Add your contact details in the form and choose Submit enquiry when ready. Nothing has been submitted yet.`;safe=uniqueCards.length?`${safe}\n\n${review}`:[review,...maxAiClarificationQuestions(reply,input.message)].join('\n\n');}
     messages.push({role:'assistant',content:safe});
-    return {reply:safe,cards:uniqueCards,actions:uniqueActions,history:messages,...(enquiryDraft?{enquiryDraft}:{}),...(notice?{notice}:{}),metrics:{modelCalls,toolCalls:toolCount,providerMs:Math.round(providerMs),toolMs:Math.round(toolMs),durationMs:Math.round(performance.now()-started),fastPath}};
+    return {reply:safe,cards:uniqueCards,actions:uniqueActions,history:messages,...(flow?{flow}:{}),...(suggestions?.length?{suggestions}:{}),...(enquiryDraft?{enquiryDraft}:{}),...(notice?{notice}:{}),metrics:{modelCalls,toolCalls:toolCount,providerMs:Math.round(providerMs),toolMs:Math.round(toolMs),durationMs:Math.round(performance.now()-started),fastPath}};
   };
+  // Scripted flight steps: route, dates and passengers are read by code and the
+  // search runs without a model round trip. Anything unreadable goes to the model.
+  const step=allowed.has('search_flights')?nextFlightStep(input.message,input.flow,options.today??indiaToday()):null;
+  if(step){
+    flow=step.flow;
+    if(step.kind==='ask'){fastPath='flight_steps';suggestions=step.suggestions;return finalize(step.reply,true);}
+    signal.throwIfAborted();toolCount++;
+    const call={id:'app_flight_steps',type:'function' as const,function:{name:'search_flights',arguments:JSON.stringify(step.search)}};
+    messages.push({role:'assistant',content:null,tool_calls:[call]});
+    const at=performance.now(),result=await options.runner.run('search_flights',step.search);toolMs+=performance.now()-at;
+    cards.push(...result.cards);actions.push(...result.actions);
+    const evidence=JSON.stringify(result.model);
+    messages.push({role:'tool',tool_call_id:call.id,content:Buffer.byteLength(evidence,'utf8')<=4000?evidence:JSON.stringify({status:'Results are shown in the app cards. Detailed tool output was too large to summarize.'})});
+    const reply=terminalReply('search_flights',result);
+    if(reply){fastPath='flight_steps_search';suggestions=step.suggestions;return finalize(`${step.summary}\n${reply}`,true);}
+    // The search needs something the steps cannot supply: let the model continue.
+  }
   const fast=maxAiFastPath(input.message,input.history.length>0);
   if(fast&&'reply' in fast){fastPath='qualification';return finalize(fast.reply);}
   if(fast&&'tool' in fast&&allowed.has(fast.tool)){

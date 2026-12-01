@@ -1,5 +1,6 @@
 import {createCipheriv, createDecipheriv, createHmac, randomBytes} from 'node:crypto';
 import {z} from 'zod';
+import {flightFlowSchema, type FlightFlow} from './max-ai-flight-flow';
 
 /** Server-only crypto. The browser receives an opaque token, never trusted roles or tool history. */
 export type MaxAiToolCall = {
@@ -106,10 +107,11 @@ export function trimMaxAiConversation(messages: readonly MaxAiMessage[]): MaxAiM
   return retained;
 }
 
-export function sealMaxAiConversation(messages: readonly MaxAiMessage[], actor: MaxAiActorBinding, options: Options = {}): string {
+export function sealMaxAiConversation(messages: readonly MaxAiMessage[], actor: MaxAiActorBinding, options: Options & {flow?: FlightFlow} = {}): string {
   const key = encryptionKey(options), now = checkedNow(options);
   const retained = trimMaxAiConversation(messages);
-  const payload = Buffer.from(JSON.stringify({v: 1, iat: now, exp: now + MAX_AI_CONVERSATION_TTL_MS, messages: retained}), 'utf8');
+  const flow = options.flow && flightFlowSchema.safeParse(options.flow).success ? options.flow : undefined;
+  const payload = Buffer.from(JSON.stringify({v: 1, iat: now, exp: now + MAX_AI_CONVERSATION_TTL_MS, messages: retained, ...(flow ? {flow} : {})}), 'utf8');
   const iv = randomBytes(12);
   const cipher = createCipheriv('aes-256-gcm', key, iv);
   cipher.setAAD(actorData(actor));
@@ -122,6 +124,7 @@ export function sealMaxAiConversation(messages: readonly MaxAiMessage[], actor: 
 const payloadSchema = z.object({
   v: z.literal(1), iat: z.number().int().nonnegative(), exp: z.number().int().nonnegative(),
   messages: z.array(messageSchema).max(MAX_AI_HISTORY_MESSAGES),
+  flow: flightFlowSchema.optional(),
 }).strict();
 function decodeCanonical(value: string) {
   if (!/^[A-Za-z0-9_-]+$/.test(value)) throw new MaxAiConversationError('INVALID');
@@ -132,6 +135,10 @@ function decodeCanonical(value: string) {
 
 /** Invalid, expired, tampered or differently owned state is uniformly unavailable. */
 export function openMaxAiConversation(token: unknown, actor: MaxAiActorBinding, options: Options = {}): MaxAiMessage[] | null {
+  return openMaxAiConversationState(token, actor, options)?.messages ?? null;
+}
+/** Messages plus the scripted flight steps' details, from the same sealed token. */
+export function openMaxAiConversationState(token: unknown, actor: MaxAiActorBinding, options: Options = {}): {messages: MaxAiMessage[]; flow?: FlightFlow} | null {
   try {
     if (typeof token !== 'string' || token.length > MAX_AI_TOKEN_BYTES) return null;
     const parts = token.split('.');
@@ -148,6 +155,6 @@ export function openMaxAiConversation(token: unknown, actor: MaxAiActorBinding, 
     if (Buffer.byteLength(JSON.stringify(value.messages), 'utf8') > MAX_AI_HISTORY_BYTES) return null;
     // Validation must not silently trim state supplied by the browser, even if it is authenticated.
     completeTurns(value.messages);
-    return value.messages;
+    return {messages: value.messages, ...(value.flow ? {flow: value.flow} : {})};
   } catch { return null; }
 }

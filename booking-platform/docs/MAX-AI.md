@@ -93,6 +93,32 @@ Explicitly submitted enquiries are separate persisted records containing the rev
 
 A live first-turn “I want a visa” request took approximately 13.8 seconds before this update. Narrow generic opening requests now return an application-authored qualification question without a model call. Exact own-trip requests use the existing permission-checked tool directly. Complete flight/hotel tool results and valid enquiry drafts can render without a second model request just to paraphrase the result. Lookups, missing details and sequential planning still use the model when needed.
 
+### Scripted flight steps
+
+Flight requests are handled by code, not the model (`src/lib/max-ai-flight-flow.ts`):
+- **Reading the request:** route, dates, passengers, cabin and return are read from each message, with one-tap replies for anything missing.
+- **Defaults:** passengers default to 1 adult in economy, one-way, and the reply's summary line says so.
+- **New trips:** a message naming both places starts a new trip, so an earlier route or date is never reused.
+- **Two-airport places:** Goa and London ask which airport, with a chip for each code.
+- **Model fallback:** preferences the steps cannot apply (non-stop, an airline, a budget, a time of day), unknown places and questions go to the model.
+
+The trip in progress is kept in the sealed conversation token (`flow`), never in the browser.
+
+One-way results show up to three labelled picks (Best value, Lowest fare, Fastest; merged when one flight wins several):
+- **Book this flight** opens `/book?…&flightPick=<fare id>`, which restores the chat's own search and opens that fare's review directly.
+- All the usual review, price and payment checks still apply.
+- **Show all N flights** opens the full results.
+
+### Model gateway and OpenRouter
+
+The gateway is any OpenAI-compatible `/chat/completions` endpoint with tool calls. For OpenRouter, set:
+- `MAX_AI_BASE_URL=https://openrouter.ai/api/v1`;
+- `MAX_AI_API_KEY` to the OpenRouter key;
+- `MAX_AI_MODEL` to a fast, tool-capable model id;
+- optionally `MAX_AI_PROVIDER_SORT=latency` (or `throughput` / `price`), which asks OpenRouter to route each request to the fastest provider.
+
+Keep the key only in `.env.production`.
+
 The API emits `Server-Timing` and sanitized `Max AI timing` logs with model/tool call counts and elapsed durations. It does not log chat text, contact values or model responses. The local tests verify removed network round trips; they are not a promise of a particular live latency. Supplier searches and detailed model requests still depend on Tripjack and OmniRoute response times. Measure these paths again after deployment before adjusting gateway routing or timeouts.
 
 ## Validation checklist

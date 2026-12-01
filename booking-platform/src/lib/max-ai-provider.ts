@@ -1,7 +1,7 @@
 import 'server-only';
 import type {MaxAiMessage} from './max-ai-conversation';
 
-export type MaxAiGatewayConfig = {baseURL:string; apiKey:string; model:string};
+export type MaxAiGatewayConfig = {baseURL:string; apiKey:string; model:string; providerSort?:'latency'|'throughput'|'price'};
 export type MaxAiFunction = {type:'function';function:{name:string;description:string;parameters:Record<string,unknown>}};
 type ProviderMessage = MaxAiMessage | {role:'system';content:string};
 export type MaxAiAssistantMessage=Extract<MaxAiMessage,{role:'assistant'}>;
@@ -20,7 +20,9 @@ export function maxAiGatewayConfiguration(env:Readonly<Record<string,string|unde
     const url=new URL(base);
     // Operator-owned only. Never accept a gateway, key or model from chat input.
     if(!['http:','https:'].includes(url.protocol)||url.username||url.password||url.search||url.hash)return null;
-    return {baseURL:url.toString().replace(/\/+$/,''),apiKey,model};
+    // OpenRouter routing preference (fastest, highest throughput or cheapest provider), sent only when set.
+    const sort=env.MAX_AI_PROVIDER_SORT?.trim();
+    return {baseURL:url.toString().replace(/\/+$/,''),apiKey,model,...(sort==='latency'||sort==='throughput'||sort==='price'?{providerSort:sort}:{})};
   }catch{return null;}
 }
 
@@ -63,7 +65,7 @@ export async function completeMaxAi(messages:ProviderMessage[],tools:MaxAiFuncti
   try{
     const response=await (options.fetch??fetch)(`${config.baseURL}/chat/completions`,{
       method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json',Authorization:`Bearer ${config.apiKey}`},
-      body:JSON.stringify({model:config.model,messages,max_tokens:tools.some(tool=>tool.function.name==='prepare_enquiry')?1200:tools.length?900:320,stream:false,...(tools.length?{tools,tool_choice:'auto'}:{})}),
+      body:JSON.stringify({model:config.model,messages,max_tokens:tools.some(tool=>tool.function.name==='prepare_enquiry')?1200:tools.length?900:320,stream:false,...(config.providerSort?{provider:{sort:config.providerSort}}:{}),...(tools.length?{tools,tool_choice:'auto'}:{})}),
       redirect:'error',cache:'no-store',signal,
     });
     if(!response.ok){void response.body?.cancel().catch(()=>{});throw new MaxAiProviderError('http',response.status);}

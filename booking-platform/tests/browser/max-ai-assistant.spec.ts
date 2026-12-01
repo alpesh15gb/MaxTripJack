@@ -290,3 +290,24 @@ test('the visa and contact enquiry buttons open the in-chat workflow without sen
   expect(provider.requests('/api/travel/enquiries')).toHaveLength(0);
   expect(provider.requests('/api/travel/max-ai')).toHaveLength(0);
 });
+
+test('scripted steps show one-tap replies that send as the next message, and labelled picks', async ({page, provider}) => {
+  provider.overrides[endpoint] = {body: answer({reply: 'From Mumbai. Where are you flying to?', suggestions: ['Delhi', 'Bengaluru', 'Goa']} as Partial<MaxAiResponse>)};
+  await page.goto('/');
+  await open(page);
+  await message(page, 'I want to book a flight from Mumbai');
+  const quick = panel(page).getByRole('group', {name: 'Quick replies'});
+  await expect(quick.getByRole('button')).toHaveText(['Delhi', 'Bengaluru', 'Goa']);
+  provider.overrides[endpoint] = {body: answer({reply: 'Mumbai (BOM) → New Delhi (DEL) · Wed, 2 Dec · one-way · 1 adult · economy\nHere are your checked options.', cards: [
+    {id: 'pick-1', type: 'flight', title: 'IndiGo', subtitle: 'Onward · BOM → DEL', details: ['Non-stop'], priceMinor: 654000, currency: 'INR', basis: 'Estimated onward total · 1 traveller', badge: 'Best value · Lowest fare', action: {label: 'Book this flight', href: `/book?product=FLIGHT&flightSearch=${searchId}&flightPick=onward-standard`}},
+  ], actions: [{label: 'Show all 12 flights', href: `/book?product=FLIGHT&flightSearch=${searchId}`}], suggestions: ['2 adults', 'Start over']} as Partial<MaxAiResponse>)};
+  await quick.getByRole('button', {name: 'Delhi', exact: true}).click();
+  expect(provider.requests('/api/travel/max-ai').at(-1)?.body).toMatchObject({message: 'Delhi'});
+  const card = panel(page).getByRole('article', {name: 'IndiGo', exact: true});
+  await expect(card).toContainText('Best value · Lowest fare');
+  await expect(card.getByRole('link', {name: 'Book this flight'})).toHaveAttribute('href', `/book?product=FLIGHT&flightSearch=${searchId}&flightPick=onward-standard`);
+  await expect(panel(page).getByRole('link', {name: 'Show all 12 flights'})).toBeVisible();
+  // Only the latest reply offers quick replies.
+  await expect(panel(page).getByRole('group', {name: 'Quick replies'})).toHaveCount(1);
+  await expect(panel(page).getByRole('group', {name: 'Quick replies'}).getByRole('button')).toHaveText(['2 adults', 'Start over']);
+});

@@ -7,7 +7,7 @@ import {requestLimit} from '@/lib/request-limit';
 import {createMaxAiTools,MAX_AI_TOOL_DEFINITIONS} from '@/lib/max-ai-tools';
 import {maxAiGatewayConfiguration,MaxAiProviderError} from '@/lib/max-ai-provider';
 import {maxAiSensitiveMessage,runMaxAiTurn} from '@/lib/max-ai-engine';
-import {conversationConfigured,MaxAiConversationError,openMaxAiConversation,sealMaxAiConversation} from '@/lib/max-ai-conversation';
+import {conversationConfigured,MaxAiConversationError,openMaxAiConversationState,sealMaxAiConversation} from '@/lib/max-ai-conversation';
 
 export const runtime='nodejs';
 export const maxDuration=35;
@@ -53,24 +53,25 @@ async function handleTurn(request:Request,signal:AbortSignal){
     signal.throwIfAborted();
     await requestLimit(access.actor.userId,'max-ai:turn',8);
     signal.throwIfAborted();
-    const history=input.conversationToken?openMaxAiConversation(input.conversationToken,access.actor):[];
-    if(history===null)throw new HttpError(409,'This Max AI chat has expired or belongs to a different session. Start a new chat to continue.');
+    const state=input.conversationToken?openMaxAiConversationState(input.conversationToken,access.actor):{messages:[]};
+    const history=state?.messages??null;
+    if(state===null||history===null)throw new HttpError(409,'This Max AI chat has expired or belongs to a different session. Start a new chat to continue.');
     if(maxAiSensitiveMessage(input.message))return respond(json({reply:'Keep passwords, verification codes and payment credentials out of chat. Use the secure account or booking screen instead.',cards:[],actions:[{label:'Open your account',href:'/account'}],...(input.conversationToken?{conversationToken:input.conversationToken}:{})}));
     // Seed the tool runner with the just-issued guest cookie before its first tool.
     const headers=new Headers(request.headers);headers.delete('content-length');headers.delete('transfer-encoding');
     if(access.cookie){const pair=access.cookie.split(';',1)[0],name=pair.split('=',1)[0];headers.set('cookie',[...(headers.get('cookie')??'').split(';').map(value=>value.trim()).filter(value=>value&&!value.startsWith(name+'=')),pair].join('; '));}
     runner=createMaxAiTools(new Request(request.url,{headers,signal}));
-    const result=await runMaxAiTurn({message:input.message,history,page:input.pageContext?.pathname},{runner,definitions:MAX_AI_TOOL_DEFINITIONS,signal});
+    const result=await runMaxAiTurn({message:input.message,history,flow:state?.flow,page:input.pageContext?.pathname},{runner,definitions:MAX_AI_TOOL_DEFINITIONS,signal});
     signal.throwIfAborted();
     console.info('Max AI timing',result.metrics);
     let conversationToken:string|undefined,notice=result.notice;
-    try{conversationToken=sealMaxAiConversation(result.history,access.actor);}
+    try{conversationToken=sealMaxAiConversation(result.history,access.actor,{flow:result.flow});}
     catch(error){
       if(!(error instanceof MaxAiConversationError)||error.code!=='TOO_LARGE')throw error;
       // Results remain usable even if a very large turn cannot fit encrypted history.
       notice='These results are ready. Start a new chat for your next request because this conversation reached its size limit.';
     }
-    const response=json({reply:result.reply,cards:result.cards,actions:result.actions,...(result.enquiryDraft?{enquiryDraft:result.enquiryDraft}:{}),...(conversationToken?{conversationToken}:{}),...(notice?{notice}:{})});
+    const response=json({reply:result.reply,cards:result.cards,actions:result.actions,...(result.suggestions?.length?{suggestions:result.suggestions}:{}),...(result.enquiryDraft?{enquiryDraft:result.enquiryDraft}:{}),...(conversationToken?{conversationToken}:{}),...(notice?{notice}:{})});
     if(result.metrics)response.headers.set('Server-Timing',`maxai;dur=${result.metrics.durationMs}, model;dur=${result.metrics.providerMs}, tools;dur=${result.metrics.toolMs}`);
     return respond(response);
   }catch(error){

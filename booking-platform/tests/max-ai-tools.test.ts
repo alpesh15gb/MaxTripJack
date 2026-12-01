@@ -70,7 +70,11 @@ test('flight tool keeps customer estimates and exact owned search handoff, never
   const result=await tools.run('search_flights',searchArgs);
   assert.deepEqual(submitted,{product:'FLIGHT',...searchArgs,children:0,infants:0,cabin:'ECONOMY'});
   assert.equal(result.cards[0].priceMinor,765432);assert.match(result.cards[0].basis!,/2 travellers/);
-  assert.equal(result.cards[0].action.href,`/book?product=FLIGHT&flightSearch=${searchId}`);
+  // One-way results open the card's own cheapest fare at review; the search link remains as an action.
+  assert.equal(result.cards[0].action.href,`/book?product=FLIGHT&flightSearch=${searchId}&flightPick=fare-exact`);
+  assert.equal(result.cards[0].action.label,'Book this flight');
+  assert.equal(result.cards[0].badge,'Best value · Lowest fare · Fastest');
+  assert.equal(result.actions[0].href,`/book?product=FLIGHT&flightSearch=${searchId}`);
   assert.doesNotMatch(JSON.stringify(result),/PRIVATE_|supplierMinor|987654321|auth=/);
   assert.equal(result.model.status,'ok');assert.match(String(result.model.notice),/compatibility/);
 });
@@ -195,4 +199,19 @@ test('aborted tool turns never start another application request',async()=>{
 test('trusted action URLs cannot navigate to arbitrary sites, API writes, script URLs or encoded paths',()=>{
   for(const href of ['/book?product=FLIGHT&flightSearch='+searchId,'/my-trips/'+searchId,'/packages/goa-break','/operations/promos','/account?returnTo=%2Fmy-trips'])assert.equal(isMaxAiActionHref(href),true,href);
   for(const href of ['https://evil.test','//evil.test','javascript:alert(1)','/api/payments/create','/api/admin/users','/book?evil=1','/book?product=FLIGHT&product=HOTEL','/my-trips/%2e%2e/account','/account?returnTo=https%3A%2F%2Fevil.test','/book#fake'])assert.equal(isMaxAiActionHref(href),false,href);
+});
+
+test('one-way flight results show labelled picks, each opening its own cheapest fare',async()=>{
+  const {createMaxAiTools}=await compiled;
+  const make=(id:string,dt:string,at:string,duration:number,fares:number[])=>({...flight,sI:[{...flight.sI[0],dt,at,duration,fD:{fN:id,aI:{name:`Air ${id}`,code:'6E'}}}],totalPriceList:fares.map((minor,index)=>({...flight.totalPriceList[0],id:`${id}-fare-${index}`,customerEstimateMinor:minor}))});
+  // cheap: lowest price but slow; quick: fastest but expensive; balanced: best value.
+  const cheap=make('cheap','2026-12-01T06:00:00','2026-12-01T12:00:00',360,[400000,450000]);
+  const quick=make('quick','2026-12-01T09:00:00','2026-12-01T11:00:00',120,[900000]);
+  const balanced=make('balanced','2026-12-01T10:00:00','2026-12-01T12:20:00',140,[480000,420000]);
+  const extra=make('extra','2026-12-01T15:00:00','2026-12-01T19:00:00',240,[700000]);
+  const tools=createMaxAiTools(request(),{now,dispatch:async()=>Response.json({searchId,results:{searchResult:{tripInfos:{ONWARD:[cheap,quick,balanced,extra]}}}})});
+  const result=await tools.run('search_flights',searchArgs);
+  assert.deepEqual(result.cards.map(card=>[card.title,card.badge]),[['Air balanced','Best value'],['Air cheap','Lowest fare'],['Air quick','Fastest']]);
+  assert.equal(result.cards[0].action.href,`/book?product=FLIGHT&flightSearch=${searchId}&flightPick=balanced-fare-1`,'the cheapest fare of that flight');
+  assert.equal(result.actions[0].label,'Show all 4 flights');
 });

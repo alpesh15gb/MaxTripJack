@@ -13,6 +13,8 @@ export type MaxAiCard = {
   priceMinor?: number;
   currency?: string;
   basis?: string;
+  /** App-assigned role among results, such as "Best value". */
+  badge?: string;
   action: MaxAiAction;
 };
 export type MaxAiResponse = {
@@ -22,6 +24,8 @@ export type MaxAiResponse = {
   conversationToken?: string;
   notice?: string;
   enquiryDraft?: EnquiryDraft;
+  /** One-tap replies from the scripted steps; each is sent as the visitor's next message. */
+  suggestions?: string[];
 };
 
 const pages = new Set([
@@ -31,7 +35,7 @@ const pages = new Set([
   '/passport-renewal-guide', '/travel-insurance-guide', '/holiday-packages-guide', '/cruise-holidays-guide',
   '/operations', '/operations/settings', '/operations/promos', '/operations/reports', '/operations/visibility',
 ]);
-const bookingKeys = new Set(['product','from','to','date','end','returnDate','adults','children','infants','cabin','city','nationality','hotelIds','regionId','rooms','legs','autoSearch','browseSearch','stay','flightSearch','flightStops','flightSort','flightAirlineQuery','destinationCursor']);
+const bookingKeys = new Set(['product','from','to','date','end','returnDate','adults','children','infants','cabin','city','nationality','hotelIds','regionId','rooms','legs','autoSearch','browseSearch','stay','flightSearch','flightStops','flightSort','flightAirlineQuery','flightPick','destinationCursor']);
 /** Defence in depth for rendering trusted cards. Never turn free-form assistant text into links. */
 export function isMaxAiActionHref(href: unknown): href is string {
   if (typeof href !== 'string' || href.length > 2200 || !href.startsWith('/') || href.startsWith('//') || /[\\\u0000-\u0020\u007f#]/.test(href)) return false;
@@ -47,9 +51,10 @@ export function isMaxAiActionHref(href: unknown): href is string {
         if (!bookingKeys.has(key) || seen.has(key) || value.length > 2000 || /[\u0000-\u001f\u007f]/.test(value)) return false;
         seen.add(key);
       }
-      if (['flightStops','flightSort','flightAirlineQuery'].some(key => seen.has(key))) {
+      if (['flightStops','flightSort','flightAirlineQuery','flightPick'].some(key => seen.has(key))) {
         if (url.searchParams.get('product') !== 'FLIGHT' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(url.searchParams.get('flightSearch') ?? '')) return false;
         if (seen.has('flightStops') && url.searchParams.get('flightStops') !== '0') return false;
+        if (seen.has('flightPick') && !/^[\x21-\x7e]{1,200}$/.test(url.searchParams.get('flightPick') ?? '')) return false;
         if (seen.has('flightSort') && !['price','duration','departure','arrival'].includes(url.searchParams.get('flightSort') ?? '')) return false;
         const carrier = url.searchParams.get('flightAirlineQuery');
         if (carrier !== null && (carrier.trim().length < 2 || carrier.length > 80)) return false;

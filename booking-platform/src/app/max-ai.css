@@ -129,3 +129,8 @@ body .max-ai-dialog[open] { display:flex; flex-direction:column; }
 .max-ai-starters { gap:7px; margin:18px 0 16px; }
 .max-ai-starters button { min-height:52px; padding:10px 11px; }
 @media(max-width:760px) { .max-ai-welcome h3 { font-size:30px; } .max-ai-starters button { min-height:52px; padding:10px 9px; } }
+/* Scripted steps: one-tap replies under the latest answer, and result roles on cards. */
+.max-ai-suggestions { display:flex; flex-wrap:wrap; gap:7px; margin-top:10px; }
+.max-ai-suggestions button { min-height:36px; padding:7px 13px; border:1px solid var(--brand-border); border-radius:999px; background:#fff; color:var(--brand-action); font-size:13px; font-weight:650; cursor:pointer; }
+.max-ai-suggestions button:hover, .max-ai-suggestions button:focus-visible { border-color:var(--brand-action); background:var(--brand-tint); }
+.max-ai-result-badge { margin-left:auto; padding:2px 8px; border-radius:999px; background:#e6f4f1; color:#075158; font-size:10.5px; font-weight:750; letter-spacing:.02em; text-transform:none; }
