@@ -9,6 +9,7 @@ import { tripjack,paths,Product,TripjackRequestError } from "./providers/tripjac
 import { bookingBody,guestSchema } from "./providers/contracts";
 import { seal,unseal } from "./vault";
 import { runFlightServiceJob } from "./flight-service-runner";
+import { insuranceMinor, insuranceSupplierMinor } from "./checkout-insurance-contract";
 import type { PoolClient } from "pg";
 
 const activeBooking = (status: string | undefined) => status === "PAID" || status === "BOOKING_PENDING";
@@ -85,6 +86,7 @@ export async function runBookingJob(){
   await tx.query("UPDATE orders SET status=$1,supplier_status=$2,revision=revision+1,updated_at=now() WHERE id=$3",[newState,String(status??"UNKNOWN"),order.id]);
   await tx.query("INSERT INTO supplier_booking_payloads(order_id,encrypted_payload) VALUES($1,$2) ON CONFLICT(order_id) DO UPDATE SET encrypted_payload=excluded.encrypted_payload,updated_at=now()",[order.id,seal(details,order.id)]);
   await tx.query("UPDATE booking_jobs SET state=$1,checks=checks+1,next_attempt=now()+interval '5 seconds',lease_until=NULL,lease_token=NULL WHERE order_id=$2 AND lease_token=$3",[success||failed||reviewRequired||job.checks>=35?"DONE":"POLLING",order.id,lease]);
+  if(success&&product==="FLIGHT"&&insuranceMinor(order.selection)>0)await tx.query("INSERT INTO insurance_policies(order_id,price_minor,supplier_minor) VALUES($1,$2,$3) ON CONFLICT(order_id) DO NOTHING",[order.id,insuranceMinor(order.selection),insuranceSupplierMinor(order.selection)]);
   if(success||failed||reviewRequired||job.checks>=35)await tx.query("INSERT INTO outbox_events(id,aggregate_id,event_type,payload) VALUES($1,$2,$3,$4)",[randomUUID(),order.id,success?"booking.confirmed":failed?"booking.failed":"booking.review_required",{bookingId:order.id,supplierBookingId:order.supplier_booking_id,status:newState}]);
  });
  }catch(error){

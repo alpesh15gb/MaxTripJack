@@ -19,6 +19,7 @@ test('offer acceptance keeps one consent record and preserves accepted terms unt
       CREATE TABLE cancellation_requests (id uuid PRIMARY KEY,order_id uuid,offer_version uuid,status text,
        offer_expires_at timestamptz,accepted_at timestamptz,refund_offer_minor bigint,penalty_minor bigint,review_note text,reviewed_by text);
       CREATE TABLE audit_events (id uuid PRIMARY KEY,actor_id text,action text,entity_id uuid,detail jsonb);
+      CREATE TABLE insurance_policies (order_id uuid PRIMARY KEY,price_minor bigint);
     `);
     await db.query('INSERT INTO orders VALUES ($1,$2,NULL,10000)', [orderId, fixture.actor.userId]);
     await db.query("INSERT INTO cancellation_requests (id,order_id,offer_version,status,offer_expires_at) VALUES ($1,$2,$3,'AWAITING_ACCEPTANCE',clock_timestamp()-interval '1 second')", [requestId,orderId,oldVersion]);

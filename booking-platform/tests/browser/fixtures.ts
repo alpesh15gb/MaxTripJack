@@ -144,6 +144,7 @@ export const test = base.extend<{ provider: ProviderFixture }>({
         case 'POST /api/travel/review': reply = { body: provider.quote }; break;
         case 'POST /api/travel/hotel-detail': reply = { body: { options: [hotelOption] } }; break;
         case 'GET /api/travel/checkout-extras': reply = { body: { segments: [], travellerTypes: ['ADULT'], choices: [] } }; break;
+        case 'GET /api/travel/checkout-insurance': reply = { body: { available: false } }; break;
         case 'GET /api/travellers': reply = { body: { travellers: [] } }; break;
         case 'GET /api/payments/config': reply={body:{provider:'RAZORPAY',configured:true}};break;
         case 'POST /api/payments/create': reply = { body: {

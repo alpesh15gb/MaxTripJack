@@ -12,6 +12,7 @@ import {bookingReceiptPrice} from "@/lib/booking-price-breakdown";
 import {readStoredHotelProperties} from "@/lib/hotel-content";
 import {hotelObject, hotelPropertyDetails, hotelRateContent, hotelRoomInfo, hotelText} from "@/lib/hotel-presentation";
 import {mergeHotelPropertyDetails} from "@/lib/hotel-property-merge";
+import {insuranceView} from "@/lib/checkout-insurance";
 
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
@@ -75,6 +76,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
         return { ...extra, passenger: guest ? guest.fN + " " + guest.lN : "Traveller " + (extra.travellerIndex + 1) };
       }),
       passengers, hotelName: source.itemInfos?.HOTEL?.hInfo?.name ?? null, ...(stay && {stay}),
+      insurance: order.product === "FLIGHT" ? await insuranceView(id) : null,
     }), access);
   } catch (error) { return failure(error); }
 }

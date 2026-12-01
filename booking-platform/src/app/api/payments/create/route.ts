@@ -1,4 +1,6 @@
 import {validateQuotePromo,PromoReviewRequired} from "@/lib/quote-promo";
+import { assertInsuredTravellers } from "@/lib/checkout-insurance";
+import { walletDueMinor } from "@/lib/checkout-insurance-contract";
 import { serviceDisclosure } from "@/lib/service-conditions";
 import { checkoutPaymentProvider, assertNewPaymentProviderReady } from "@/lib/payment-provider";
 import {billingSchema,billingForProduct} from '@/lib/billing';
@@ -81,7 +83,8 @@ export async function POST(request:Request){try{
  if(quote.product==="FLIGHT"&&!quote.service_kind&&((quote.fare_validation_state&&quote.fare_validation_state!=="SUCCEEDED")||quote.booking_validation_state)){if(existingIntent.rowCount)throw new HttpError(409,"Existing checkout requires reconciliation. Check My trips and do not pay again.");throw new FareValidationBlockedError();}
  if(existingIntent.rowCount&&!isDeepStrictEqual(unseal(existingIntent.rows[0].guests_encrypted,existingIntent.rows[0].id),guests))throw new HttpError(409,"Checkout already contains different traveller or contact details. Review the original order in My trips before paying.");
  if(quote.selection.checkoutExtras&&!existingIntent.rowCount)await validateInitialExtras(quote,guests);
- if(!existingIntent.rowCount){const account=await tripjack(quote.product,"/ums/v1/user-detail",undefined,false,"GET");if(!tripjackWalletCovers(account,quote.supplier_minor))throw new HttpError(503,"Booking is temporarily unavailable. Please contact Max Travel before making payment.");assertFresh(quote.expires_at);}
+ assertInsuredTravellers(quote.selection,guests);
+ if(!existingIntent.rowCount){const account=await tripjack(quote.product,"/ums/v1/user-detail",undefined,false,"GET");if(!tripjackWalletCovers(account,walletDueMinor(quote.supplier_minor,quote.selection)))throw new HttpError(503,"Booking is temporarily unavailable. Please contact Max Travel before making payment.");assertFresh(quote.expires_at);}
  const intent=await transaction(async tx=>{
   const currentQuote=await tx.query("SELECT * FROM supplier_quotes WHERE id=$1 AND user_id=$2 AND company_id IS NOT DISTINCT FROM $3::uuid FOR UPDATE",ownership);
   const lockedQuote=currentQuote.rows[0];

@@ -6,6 +6,7 @@ import { tripjack, paths } from "./providers/tripjack";
 import { bookingBody, minor, type Guests } from "./providers/contracts";
 import { checkoutCatalogue, customerCheckoutOptions, selectCheckoutExtras, type CheckoutChoice } from "./checkout-extras-contract";
 import { customerTotal } from "./customer-pricing";
+import { insuranceMinor } from "./checkout-insurance-contract";
 import { HttpError } from "./http";
 import { requestLimit } from "./request-limit";
 import { validateFareOnce,type FareValidationPhase } from "./fare-validation";
@@ -30,7 +31,7 @@ export async function saveCheckoutExtras(quoteId:string,choices:CheckoutChoice[]
  const seats=choices.some(c=>c.kind==="SEAT")?await tripjack("FLIGHT","/fms/v1/seat",{bookingId:quote.supplier_booking_id}):quote.review.checkoutSeats??{};
  let selected;try{selected=selectCheckoutExtras(quote.review,seats,search.criteria,choices);}catch(e){throw new HttpError(400,e instanceof Error?e.message:"Invalid extras selection.");}
  const base=Number(quote.selection.checkoutBaseSupplierMinor??quote.supplier_minor),supplierMinor=base+selected.amountMinor;
- const totalMinor=customerTotal(supplierMinor,await pricingRule("FLIGHT",actor));assertFresh(quote.expires_at);
+ const totalMinor=customerTotal(supplierMinor,await pricingRule("FLIGHT",actor))+insuranceMinor(quote.selection);assertFresh(quote.expires_at);
  const selection={...quote.selection,checkoutBaseSupplierMinor:base,checkoutExtras:{...selected,choices}};
  await transaction(async tx=>{const locked=await tx.query("SELECT * FROM supplier_quotes WHERE id=$1 FOR UPDATE",[quote.id]);if(locked.rows[0].fare_validation_state)throw new HttpError(409,"Fare validation has already started. Review a new quote to change extras.");if(!isDeepStrictEqual(locked.rows[0].selection,quote.selection))throw new HttpError(409,"Another extras update was saved. Reload the selection.");const orders=await tx.query("SELECT id FROM orders WHERE quote_id=$1",[quote.id]);if(orders.rowCount)throw new HttpError(409,"Checkout already started. Extras cannot be changed.");await tx.query("UPDATE supplier_quotes SET selection=$2,supplier_minor=$3,total_minor=$4,promo_code_id=NULL,undiscounted_minor=NULL,discount_minor=0 WHERE id=$1",[quote.id,selection,supplierMinor,totalMinor]);});
  return {quoteId,totalMinor,extrasMinor:selected.amountMinor,summary:selected.summary,expiresAt:quote.expires_at};

@@ -6,6 +6,7 @@ import { assertFresh } from '@/lib/supplier-flow';
 import { promoDiscount } from '@/lib/promo-calculation';
 import { requestLimit } from '@/lib/request-limit';
 import { checkoutPromoOffers, type DiscoverablePromoRule } from '@/lib/promo-offers';
+import { insuranceMinor } from '@/lib/checkout-insurance-contract';
 
 export async function GET(request: Request) {
  try {
@@ -14,7 +15,7 @@ export async function GET(request: Request) {
   await requestLimit(actor.userId, 'promo-offers', 20);
   const db = database();
   const {rows: [quote]} = await db.query(`
-   SELECT q.product, q.expires_at, q.service_kind, q.total_minor, q.undiscounted_minor, q.supplier_minor,
+   SELECT q.product, q.expires_at, q.service_kind, q.total_minor, q.undiscounted_minor, q.supplier_minor, q.selection,
     EXISTS(SELECT 1 FROM orders WHERE quote_id=q.id) AS payment_started
    FROM supplier_quotes q WHERE q.id=$1 AND q.user_id=$2 AND q.company_id IS NOT DISTINCT FROM $3::uuid
   `, [quoteId, actor.userId, actor.companyId]);
@@ -22,7 +23,7 @@ export async function GET(request: Request) {
   assertFresh(quote.expires_at);
   if (quote.payment_started) throw new HttpError(409, 'Payment has already started.');
   if (quote.service_kind || !['FLIGHT', 'HOTEL'].includes(quote.product)) return json({offers: []});
-  const original = Number(quote.undiscounted_minor ?? quote.total_minor);
+  const original = Number(quote.undiscounted_minor ?? quote.total_minor) - insuranceMinor(quote.selection);
   const result = await db.query<DiscoverablePromoRule>(`
    SELECT code, discoverable, product, active, expires_at, discount_minor, discount_basis_points, minimum_minor, maximum_discount_minor
    FROM promo_codes WHERE discoverable=true AND active=true AND expires_at>now()
@@ -41,9 +42,9 @@ export async function POST(request:Request){try{
   if(!quote)throw new HttpError(404,'Quote not found.');assertFresh(quote.expires_at);
   if(quote.service_kind)throw new HttpError(400,'Promo codes apply to new flight and hotel bookings only.');
   const order=await tx.query('SELECT id FROM orders WHERE quote_id=$1',[quote.id]);if(order.rowCount)throw new HttpError(409,'Payment has already started. The promo code cannot be changed.');
-  const original=Number(quote.undiscounted_minor??quote.total_minor);let discount=0,promo=null;
+  const original=Number(quote.undiscounted_minor??quote.total_minor),insured=insuranceMinor(quote.selection);let discount=0,promo=null;
   if(input.code){const foundPromo=await tx.query('SELECT * FROM promo_codes WHERE code=$1 FOR SHARE',[input.code.toUpperCase()]);promo=foundPromo.rows[0];if(!promo)throw new HttpError(400,'Promo code not found.');
-   try{discount=promoDiscount(promo,quote.product,original,Number(quote.supplier_minor));}catch(e){throw new HttpError(400,e instanceof Error?e.message:'Promo code is unavailable.');}}
+   try{discount=promoDiscount(promo,quote.product,original-insured,Number(quote.supplier_minor));}catch(e){throw new HttpError(400,e instanceof Error?e.message:'Promo code is unavailable.');}}
   await tx.query('UPDATE supplier_quotes SET promo_code_id=$2,undiscounted_minor=$3,discount_minor=$4,total_minor=$5 WHERE id=$1',[quote.id,promo?.id??null,promo?original:null,discount,original-discount]);
   return {quoteId:quote.id,totalMinor:original-discount,discountMinor:discount,originalTotalMinor:original,code:promo?.code??null};
  });return shoppingResponse(json(result),access);

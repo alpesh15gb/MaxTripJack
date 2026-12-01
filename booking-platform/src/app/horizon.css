@@ -386,3 +386,24 @@ html body .destina-footer .destina-footer-base .travel-footer-data-credit { font
 .hz-chip { top: 27%; }
 /* The booking page heading uses the site display font, not the older serif. */
 body .booking-workflow .booking-intro h1 { font-family: var(--hz-display); font-weight: 750; }
+
+/* TripSafe travel insurance: checkout card and My Trips policies. */
+.checkout-insurance { margin-top: 14px; padding: 16px; border: 1px solid var(--hz-line); border-radius: 16px; background: #fff; }
+.checkout-insurance-head { display: flex; gap: 12px; align-items: flex-start; }
+.checkout-insurance-head h3 { margin: 0 0 2px; font-size: 16px; }
+.checkout-insurance-head h3 small { margin-left: 6px; color: var(--hz-ink-soft); font-size: 12px; font-weight: 600; }
+.checkout-insurance-head p { margin: 0; font-size: 13px; }
+.checkout-insurance-icon { display: grid; place-items: center; flex: 0 0 40px; height: 40px; border-radius: 12px; background: var(--hz-foam); color: var(--hz-teal-deep); }
+.checkout-insurance-toggle { display: flex; gap: 10px; align-items: center; margin-top: 12px; padding: 10px 12px; border: 1.5px solid var(--hz-line); border-radius: 12px; font-weight: 650; cursor: pointer; }
+.checkout-insurance-toggle:has(input:checked) { border-color: var(--hz-teal); background: var(--hz-foam); }
+.checkout-insurance-toggle input { width: 18px; height: 18px; accent-color: var(--hz-teal); }
+.checkout-insurance-plan { margin-top: 10px; font-size: 13px; }
+.checkout-insurance-plan ul { display: grid; gap: 4px; margin: 8px 0; padding: 0; list-style: none; }
+.checkout-insurance-plan li { display: flex; gap: 6px; align-items: center; }
+.checkout-insurance-terms { color: var(--hz-ink-soft); font-size: 12px; }
+.checkout-insurance-status { margin: 8px 0 0; font-size: 13px; }
+.booking-status-insurance h2 { display: flex; gap: 8px; align-items: center; }
+.booking-status-policies { display: grid; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+.booking-status-policies li { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--hz-line); border-radius: 12px; }
+.booking-status-policies li span { display: grid; }
+.booking-status-policies li small { color: var(--hz-ink-soft); }

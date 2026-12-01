@@ -154,6 +154,16 @@ function PrivateBookingStatus({ bookingId, paused, authenticated }: { bookingId:
             <div><StitchSymbol name="calendar_month" size={18}/><p><strong>Changes &amp; cancellation</strong><a href="#manage-booking">See options for this booking</a>.</p></div>
             {booking.stay?.property.address && <div><StitchSymbol name="location_on" size={18}/><p><strong>Property directions</strong>{booking.stay.property.address}<br/><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(bookingStatusTitle(booking)+' '+booking.stay.property.address)}`} target="_blank" rel="noopener noreferrer">Open in Maps</a></p></div>}
           </section>}
+          {booking.insurance && <section className="booking-status-card booking-status-insurance" aria-labelledby="insurance-title">
+            <h2 id="insurance-title"><StitchSymbol name="health_and_safety" size={20}/> Travel insurance{booking.insurance.plan ? ` · ${booking.insurance.plan}` : ""}</h2>
+            {booking.insurance.status === "ISSUED" ? <>
+              <p>TripSafe policies issued for {booking.insurance.policies.length} traveller{booking.insurance.policies.length === 1 ? "" : "s"}. Keep the certificate with your travel documents.</p>
+              <ul className="booking-status-policies">{booking.insurance.policies.map(policy => <li key={policy.policyId}><span><strong>{policy.name || "Traveller"}</strong><small>Policy {policy.policyId}</small></span><a className="secondary" href={`/api/bookings/${booking.id}/insurance-certificate?policy=${encodeURIComponent(policy.policyId)}`} target="_blank" rel="noopener noreferrer">Certificate (PDF)</a></li>)}</ul>
+            </> : booking.insurance.status === "FAILED" ? <p role="status">We could not issue your travel insurance. Your flight booking is not affected. Our team will refund {bookingStatusMoney(String(booking.insurance.priceMinor), booking.currency)} to your original payment method.</p>
+            : booking.insurance.status === "CANCELLED" ? <p>Your travel insurance has been cancelled.</p>
+            : booking.insurance.status === "REVIEW" ? <p role="status">Your travel insurance is being checked by our team. Your flight booking is not affected; we will update you here.</p>
+            : <p role="status">Your travel insurance ({bookingStatusMoney(String(booking.insurance.priceMinor), booking.currency)}) is issued after your flight is ticketed. Policy numbers appear here shortly.</p>}
+          </section>}
           <section className="booking-status-card" aria-label="Payment and confirmation progress">
             <h2>Your booking progress</h2>
             <ol className="booking-status-steps">

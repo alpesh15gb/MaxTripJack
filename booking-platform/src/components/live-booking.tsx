@@ -78,6 +78,7 @@ import {initialReviewPriceChange,selectedFlightEstimate,selectedFlightsInJourney
 import {compareReviewedTerms,type ReviewTerm} from '@/lib/review-term-changes';
 import CheckoutPromo, { type CheckoutPromoActions } from './checkout-promo';
 import CheckoutExtras from './checkout-extras';
+import CheckoutInsurance from "./checkout-insurance";
 import {paymentPreference} from './checkout-payment-methods';
 import {bookingCallingCodes, bookingPhoneParts} from '@/lib/booking-phone';
 import BookingConcierge from './booking-concierge';
@@ -372,6 +373,8 @@ function LiveBookingWorkspace({prefill={},routePrefill,adoptRoute,checkoutConfig
   const [providerUnavailable,setProviderUnavailable]=useState(!checkoutConfigured);
   const checkoutLaunch=useRef(0);
   const [extrasPending,setExtrasPending]=useState<false|'saving'|'failed'>(false);
+  // TripSafe needs every traveller's date of birth once insurance is added.
+  const [insuranceOpted,setInsuranceOpted]=useState(false);
   const [promoRevision,setPromoRevision]=useState(0);
   const [extrasResetNotice,setExtrasResetNotice]=useState(false);
   const [extrasRefreshBlockedQuote,setExtrasRefreshBlockedQuote]=useState<string|null>(null);
@@ -1814,7 +1817,7 @@ const top=pending.getBoundingClientRect().top+window.scrollY;window.scrollTo({to
         <fieldset id="booking-traveller-details" className="booking-traveller-fields" onChange={event=>{if(checkoutForm.current)updateGuestDetails(checkoutForm.current,event.target);}} disabled={!checkoutConfigured||checkoutLocked||!enteringTravellers} hidden={!checkoutConfigured||!enteringTravellers}>
           <div className="review-guests"><h3>{flightReview?<span className="flight-review-section-number" aria-hidden="true">1</span>:<TravelIcon name="user" size={20}/>} {quote.product==='HOTEL'?'Guest details':'Traveller details'}</h3>
           {party.map((pt,index)=>{
-            const dobRequired=pt!=='ADULT'||Boolean(quote.review.conditions?.dob?.adobr);
+            const dobRequired=pt!=='ADULT'||Boolean(quote.review.conditions?.dob?.adobr)||insuranceOpted;
             const panRequired=panRequiredForTraveller(quote.review,quote.product==='HOTEL'?hotelParty:party.map(pt=>({pt})),index);
             const passportField=<label>Passport number{passportRequired?'':' (optional)'}<input {...fieldProps(`passport-${index}`)} name={`passport-${index}`} required={passportRequired} maxLength={30} autoComplete="off"/>{fieldError(`passport-${index}`)}</label>;
             const expiryField=<label>Passport expiry{expiryRequired?'':' (optional)'}<input {...fieldProps(`expiry-${index}`)} name={`expiry-${index}`} required={expiryRequired} type="date"/>{fieldError(`expiry-${index}`)}</label>;
@@ -1828,6 +1831,7 @@ const top=pending.getBoundingClientRect().top+window.scrollY;window.scrollTo({to
           </div>
           {extrasResetNotice&&<p className="info-message" role="status">Unapplied changes to flight extras were cleared on refresh. Open flight extras to make those changes again.</p>}
           {quote.product==='FLIGHT'&&<details id="booking-flight-extras" className="checkout-optional-extras"><summary><span>Seats, meals & extra baggage</span><small>{extrasPending==='saving'?'Updating total…':extrasPending?'Needs attention':quote.savedFlightExtrasCount?`${quote.savedFlightExtrasCount} saved`:'Optional'}</small></summary><CheckoutExtras key={quote.quoteId} quoteId={quote.quoteId} disabled={busy||expired} onPending={setExtrasPending} onSaved={(total,savedFlightExtrasCount)=>{setPreviousReview(null);setPromoRevision(n=>n+1);setExtrasResetNotice(false);setQuote(current=>current?.quoteId===quote.quoteId?{...current,totalMinor:total,savedFlightExtrasCount,discountMinor:0,promoCode:null}:current);}}/></details>}
+          {quote.product==='FLIGHT'&&<CheckoutInsurance key={quote.quoteId} quoteId={quote.quoteId} form={checkoutForm} disabled={busy||expired} onOptedChange={setInsuranceOpted} onSaved={total=>{setPreviousReview(null);setPromoRevision(n=>n+1);setQuote(current=>current?.quoteId===quote.quoteId?{...current,totalMinor:total,discountMinor:0,promoCode:null}:current);}}/>}
           {!flightReview&&checkoutContact}
         </fieldset>
         {flightReview&&checkoutConfigured&&<div className="flight-booking-contact" onChange={event=>{if(checkoutForm.current)updateGuestDetails(checkoutForm.current,event.target);}}>{checkoutContact}</div>}

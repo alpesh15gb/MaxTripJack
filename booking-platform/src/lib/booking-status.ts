@@ -31,6 +31,8 @@ export type BookingStatusDetails = {
   };
   passengers: { name: string; pnrs: string[]; tickets: string[]; roomIndex?: number }[];
   refunds: { id: string; amountMinor: string; status: string }[];
+  /** TripSafe travel insurance bought with this flight. */
+  insurance?: { status: string; priceMinor: number; plan: string | null; policies: { name: string; policyId: string }[] } | null;
 };
 
 type StatusInput = Pick<BookingStatusDetails, "product" | "status" | "paymentStatus" | "totalMinor" | "serviceKind"> & Partial<Pick<BookingStatusDetails, "passengers">>;
