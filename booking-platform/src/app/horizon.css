@@ -407,3 +407,9 @@ body .booking-workflow .booking-intro h1 { font-family: var(--hz-display); font-
 .booking-status-policies li { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--hz-line); border-radius: 12px; }
 .booking-status-policies li span { display: grid; }
 .booking-status-policies li small { color: var(--hz-ink-soft); }
+
+/* Cab bookings: My Trips card. */
+.booking-status-cab h2 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.booking-status-cab h2 small { color: var(--hz-ink-soft); font-size: 13px; font-weight: 600; }
+.booking-status-cab .primary { display: inline-flex; gap: 8px; align-items: center; margin-top: 4px; }
+.booking-status-cab-help { color: var(--hz-ink-soft); font-size: 13px; }

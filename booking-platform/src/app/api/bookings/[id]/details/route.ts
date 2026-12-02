@@ -13,6 +13,7 @@ import {readStoredHotelProperties} from "@/lib/hotel-content";
 import {hotelObject, hotelPropertyDetails, hotelRateContent, hotelRoomInfo, hotelText} from "@/lib/hotel-presentation";
 import {mergeHotelPropertyDetails} from "@/lib/hotel-property-merge";
 import {insuranceView} from "@/lib/checkout-insurance";
+import {cabView} from "@/lib/cab-booking";
 
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
@@ -34,7 +35,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     const passengers: BookingStatusDetails["passengers"] = confirmedPassengers.map(({name,pnrs,tickets}) => ({name,pnrs,tickets:supplierTicketReferences(tickets)}));
     // Hotel guests do not have airline PNR/ticket fields. Project only their
     // names and saved room assignment, after the same order ownership check.
-    if (order.product === "HOTEL" && passengers.length === 0) {
+    if ((order.product === "HOTEL" || order.product === "CAB") && passengers.length === 0) {
       // Guest enrichment is optional for legacy records; it must not hide the
       // authoritative payment/booking state if an old payload cannot be opened.
       const saved = (() => { try { return order.guests_encrypted ? unseal(order.guests_encrypted, id) : null; } catch { return null; } })();
@@ -77,6 +78,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
       }),
       passengers, hotelName: source.itemInfos?.HOTEL?.hInfo?.name ?? null, ...(stay && {stay}),
       insurance: order.product === "FLIGHT" ? await insuranceView(id) : null,
+      cab: order.product === "CAB" ? await cabView(id) : null,
     }), access);
   } catch (error) { return failure(error); }
 }

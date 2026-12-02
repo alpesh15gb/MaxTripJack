@@ -13,6 +13,7 @@ export async function requestCancellation(id:string,data:z.infer<typeof cancella
       if (!order || !canReadOrder(actor.userId, actor.companyId, order)) throw new HttpError(404, "Booking not found.");
       const duplicate = await tx.query("SELECT id,status FROM cancellation_requests WHERE order_id=$1 AND request_key=$2", [id, data.requestKey]);
       if (duplicate.rowCount) return duplicate.rows[0];
+      if(order.product==="CAB")throw new HttpError(409,"Cancel a cab from its booking page; the refund is shown before you confirm.");
       cancellationAllowed(order.status);
       if(order.service_kind==="ANCILLARY")throw new HttpError(409,"Contact operations for ancillary refunds; do not cancel the flight using an extras receipt.");
       const changing=await tx.query("SELECT id FROM orders WHERE parent_order_id=$1 AND status IN ('PAYMENT_PENDING','PAID','BOOKING_PENDING','MANUAL_REVIEW')",[id]);if(changing.rowCount)throw new HttpError(409,"A flight service purchase is still pending. Reconcile it before cancellation.");

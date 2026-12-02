@@ -24,7 +24,7 @@ const helpLinks = [
 type TravelSearchProduct = "FLIGHT" | "HOTEL" | "PACKAGE" | "ACTIVITY";
 
 export type HeaderProps = {
-  active?: "flights" | "hotels" | "trips" | "account" | "packages" | "visas" | "insurance";
+  active?: "flights" | "hotels" | "cabs" | "trips" | "account" | "packages" | "visas" | "insurance";
   onProductChange?: (product: TravelSearchProduct) => void;
   hotelHref?: "/hotels" | "/book?product=HOTEL";
   mobileTitle?: string | null;
@@ -78,7 +78,7 @@ export function TravelNavigation({active, onProductChange, hotelHref, mobileTitl
           {productLink("ACTIVITY", "Tours & Activities")}<Link href="/destinations">All destinations</Link><Link href="/contact?topic=activity#office-enquiry">Ask about an activity</Link>
         </div></details>
         <details name={menuGroup}><summary><span>More</span> <StitchSymbol name="expand_more" size={16}/></summary><div className="travel-navigation-menu">
-          {productLink("PACKAGE", "Flight + Hotel")}<Link href="/packages" aria-current={active === "packages" ? "page" : undefined}>Packages</Link>
+          {productLink("PACKAGE", "Flight + Hotel")}<Link href="/packages" aria-current={active === "packages" ? "page" : undefined}>Packages</Link><Link href="/cabs" aria-current={active === "cabs" ? "page" : undefined}>Cabs &amp; airport transfers</Link>
           {serviceLinks.map(link => <Link key={link.label} href={link.href}>{link.label}</Link>)}
           <Link href="/about">About Max Travel</Link>
         </div></details>
@@ -108,6 +108,7 @@ export function TravelNavigation({active, onProductChange, hotelHref, mobileTitl
         <nav aria-label="Main navigation">
           {productLink("FLIGHT", "Flights")}{productLink("HOTEL", "Hotels")}{productLink("ACTIVITY", "Tours & Activities")}{productLink("PACKAGE", "Flight + Hotel")}
           <Link href="/packages" onClick={closeMenu}>Packages</Link>
+          <Link href="/cabs" onClick={closeMenu}>Cabs &amp; airport transfers</Link>
           {serviceLinks.map(link => <Link key={link.label} href={link.href} onClick={closeMenu}><TravelIcon name={link.icon} size={19}/>{link.label}</Link>)}
           {helpLinks.map(link => <Link key={link.href} href={link.href} onClick={closeMenu}><TravelIcon name={link.icon} size={19}/>{link.label}</Link>)}
           <Link href="/account" onClick={closeMenu}>{accountLabel}</Link>

@@ -19,7 +19,7 @@ const guestName=(t:Guest)=>[t.ti,t.fN,t.lN].filter(Boolean).join(' ')||'Guest na
 export async function bookingDocument(id:string){
  const order=(await database().query('SELECT * FROM orders WHERE id=$1',[id])).rows[0];
  if(!order)throw new HttpError(404,'Booking not found.');
- const hotel=order.product==='HOTEL',cancelled=order.status==='CANCELLED';
+ const hotel=order.product==='HOTEL',cab=order.product==='CAB',cancelled=order.status==='CANCELLED';
  const confirmed=isBookingConfirmed(order.product,order.status,order.service_kind);
  if(!cancelled&&!confirmed)throw new HttpError(409,'Confirmation is available after the supplier confirms the booking.');
  const record=await database().query('SELECT encrypted_payload FROM supplier_booking_payloads WHERE order_id=$1',[id]);
@@ -32,7 +32,7 @@ export async function bookingDocument(id:string){
  // Flight bookings get the e-ticket layout, including cancelled and partly cancelled ones.
  // Flight services, and bookings with replacement tickets, keep the record layout.
  const reissued=!hotel&&(await database().query("SELECT 1 FROM orders WHERE parent_order_id=$1 AND service_kind='REISSUE' LIMIT 1",[id])).rowCount;
- if(!hotel&&!order.service_kind&&!reissued){
+ if(!hotel&&!cab&&!order.service_kind&&!reissued){
   const [records,pending,paid,refunds]=await Promise.all([
    database().query("SELECT scope,refund_offer_minor::text,penalty_minor::text,supplier_amendment_id,COALESCE(last_checked_at,accepted_at,created_at) AS confirmed_at FROM cancellation_requests WHERE order_id=$1 AND status='CONFIRMED' ORDER BY created_at",[id]),
    database().query("SELECT scope FROM cancellation_requests WHERE order_id=$1 AND status NOT IN ('CONFIRMED','REJECTED')",[id]),
@@ -55,15 +55,15 @@ export async function bookingDocument(id:string){
  const rate=hotelRateContent(option.inclusions,option.bookingNotes);
  const {passengers}=supplierConfirmation(supplier);
  const {documentReady}=bookingStatusView({product:order.product,status:order.status,serviceKind:order.service_kind,totalMinor:String(order.total_minor),paymentStatus:null,passengers});
- const title=cancelled?'Cancelled booking record':order.service_kind==='ANCILLARY'?'Flight extras confirmation':order.service_kind==='REISSUE'?'Replacement flight confirmation':hotel?'Hotel confirmation voucher':'Booking confirmation';
+ const title=cancelled?'Cancelled booking record':order.service_kind==='ANCILLARY'?'Flight extras confirmation':order.service_kind==='REISSUE'?'Replacement flight confirmation':hotel?'Hotel confirmation voucher':cab?'Cab booking confirmation':'Booking confirmation';
  const {doc,paragraph:p,section,facts,row,finish}=voucherLayout(order.reference,title,order.created_at,await getCompanyProfile());
  const chunks:Buffer[]=[];
  const done=new Promise<Buffer>((resolve,reject)=>{doc.on('data',chunk=>chunks.push(Buffer.from(chunk)));doc.on('end',()=>resolve(Buffer.concat(chunks)));doc.on('error',reject);});
- p(cancelled?'BOOKING CANCELLED':order.status==='TICKETED'&&documentReady?'FLIGHT TICKETED':'BOOKING CONFIRMED',{bold:true,size:10,color:cancelled?'#a33232':'#006756'});
- if(!cancelled&&!documentReady)p('The airline has confirmed the booking. A ticket number has not been supplied yet.',{size:9});
+ p(cancelled?'BOOKING CANCELLED':cab?'CAB CONFIRMED':order.status==='TICKETED'&&documentReady?'FLIGHT TICKETED':'BOOKING CONFIRMED',{bold:true,size:10,color:cancelled?'#a33232':'#006756'});
+ if(!cancelled&&!documentReady&&!cab)p('The airline has confirmed the booking. A ticket number has not been supplied yet.',{size:9});
  if(cancelled)p('This booking is cancelled. This record is not valid for travel and does not confirm that a refund has completed.',{bold:true});
  const criteria=order.itinerary_summary??{};
- p(hotel?hotelText(supplier.itemInfos?.HOTEL?.hInfo?.name)||'Your hotel stay':order.service_kind==='ANCILLARY'?'Your flight extras':'Your flight itinerary',{bold:true,size:21});
+ p(hotel?hotelText(supplier.itemInfos?.HOTEL?.hInfo?.name)||'Your hotel stay':cab?`${criteria.vehicle||'Your'} cab`:order.service_kind==='ANCILLARY'?'Your flight extras':'Your flight itinerary',{bold:true,size:21});
  row('Booking reference',order.reference);
  row('Supplier reference',order.supplier_booking_id||'Not provided - contact support');
  row('Booked on',new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'Asia/Kolkata'}).format(new Date(order.created_at)));
@@ -72,6 +72,13 @@ export async function bookingDocument(id:string){
   const nights=(Date.parse(criteria.checkOut)-Date.parse(criteria.checkIn))/86400000;
   facts([{label:'Check-in',value:voucherDate(criteria.checkIn)},{label:'Check-out',value:voucherDate(criteria.checkOut)},{label:'Duration',value:Number.isInteger(nights)&&nights>0?`${nights} night${nights===1?'':'s'}`:'See stay dates'}]);
   p('Check-in and check-out times are subject to the hotel\'s policy. Contact the hotel or MaxTravel to confirm arrival arrangements.',{size:9,color:'#577076'});
+ }else if(cab){
+  section('Your cab');
+  const time=(value:unknown)=>typeof value==='string'&&/^d{4}-d{2}-d{2}Td{2}:d{2}$/.test(value)?new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'}).format(new Date(`${value}:00+05:30`))+' (India time)':'See My Trips';
+  row('Pickup',String(criteria.pickup||'See My Trips'));row('Drop-off',String(criteria.drop||'See My Trips'));row('Pickup time',time(criteria.pickupAt));
+  if(criteria.returnAt)row('Return pickup',time(criteria.returnAt));
+  row('Vehicle',`${criteria.vehicle||'Cab'}${criteria.similar?` (${criteria.similar})`:''}`);if(criteria.passengers)row('Passengers',String(criteria.passengers));
+  p('Driver and vehicle details are shared closer to pickup. Track your cab and see the cancellation refund in My Trips.',{size:9,color:'#577076'});
  }else{
   section('Journey details');
   const legs=Array.isArray(criteria.legs)?criteria.legs:[{from:criteria.from,to:criteria.to,date:criteria.date},...(criteria.returnDate?[{from:criteria.to,to:criteria.from,date:criteria.returnDate}]:[])];

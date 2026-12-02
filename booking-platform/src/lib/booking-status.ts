@@ -6,6 +6,8 @@ export type BookingItinerary = {
   hotelName?: string; city?: string; checkIn?: string; checkOut?: string;
   adults?: number; children?: number; infants?: number;
   rooms?: { adults: number; children?: number; childAge?: number[] }[];
+  /** Cab trips. */
+  journeyType?: string; tripType?: string; pickup?: string; drop?: string; pickupAt?: string; returnAt?: string; passengers?: number; vehicle?: string; similar?: string; distance?: string;
 };
 
 export type BookingStatusDetails = {
@@ -33,6 +35,8 @@ export type BookingStatusDetails = {
   refunds: { id: string; amountMinor: string; status: string }[];
   /** TripSafe travel insurance bought with this flight. */
   insurance?: { status: string; priceMinor: number; plan: string | null; policies: { name: string; policyId: string }[] } | null;
+  /** TripJack cab booking progress, tracking link and any refund due after cancellation. */
+  cab?: { status: string; supplierBookingId: string | null; trackingLink: string | null; rideStatus: string | null; refundDueMinor: number | null; helpline: string | null } | null;
 };
 
 type StatusInput = Pick<BookingStatusDetails, "product" | "status" | "paymentStatus" | "totalMinor" | "serviceKind"> & Partial<Pick<BookingStatusDetails, "passengers">>;
@@ -49,7 +53,7 @@ type StatusView = {
 };
 
 export function isBookingConfirmed(product: string, status: string, serviceKind?: string | null): boolean {
-  if (product === "HOTEL") return status === "CONFIRMED";
+  if (product === "HOTEL" || product === "CAB") return status === "CONFIRMED";
   return product === "FLIGHT" && (status === "TICKETED" || serviceKind === "ANCILLARY" && status === "CONFIRMED");
 }
 
@@ -73,7 +77,7 @@ export function bookingStatusView(booking: StatusInput): StatusView {
   const supplierStarted = confirmed || ["BOOKING_PENDING", "CONFIRMED"].includes(booking.status);
   const base = { confirmed, documentReady, paymentReceived, paymentRequired, supplierStarted };
   if (awaitingTicket) return { ...base, title: "Your flight booking is confirmed.", description: "The airline booking is confirmed. A ticket number hasn’t been supplied yet. Keep your booking reference and check for updates before travelling.", tone: "pending", poll: false };
-  if (confirmed) return { ...base, title: booking.serviceKind === "ANCILLARY" ? "Your flight extras are confirmed." : booking.serviceKind === "REISSUE" ? "Your replacement flight is ticketed." : booking.product === "HOTEL" ? "Your stay is confirmed." : "Your flight is ticketed.", description: "The supplier has confirmed this booking. Use the confirmation document for your travel details.", tone: "confirmed", poll: false };
+  if (confirmed) return { ...base, title: booking.serviceKind === "ANCILLARY" ? "Your flight extras are confirmed." : booking.serviceKind === "REISSUE" ? "Your replacement flight is ticketed." : booking.product === "HOTEL" ? "Your stay is confirmed." : booking.product === "CAB" ? "Your cab is booked." : "Your flight is ticketed.", description: "The supplier has confirmed this booking. Use the confirmation document for your travel details.", tone: "confirmed", poll: false };
   if (booking.status === "CANCELLED") return { ...base, title: "Your booking is cancelled.", description: "The supplier has confirmed cancellation. Any refund is tracked separately below.", tone: "neutral", poll: false };
   if (booking.status === "CLOSED") return { ...base, title: "This booking is closed.", description: "Check your booking records or contact support for details. Closure does not establish a refund.", tone: "neutral", poll: false };
   if (booking.status === "BOOKING_FAILED") return { ...base, title: "Your booking could not be confirmed.", description: "We could not complete your booking. Check the payment and refund updates below, or contact support before making another payment.", tone: "attention", poll: true };
@@ -86,6 +90,7 @@ export function bookingStatusView(booking: StatusInput): StatusView {
 
 export function bookingStatusTitle(booking: Pick<BookingStatusDetails, "product" | "itinerary" | "hotelName" | "serviceKind">) {
   if (booking.serviceKind === "ANCILLARY") return "Flight extras";
+  if (booking.product === "CAB") return booking.itinerary.vehicle ? `${booking.itinerary.vehicle} cab` : "Your cab booking";
   if (booking.product === "HOTEL") return booking.hotelName || booking.itinerary.hotelName || (booking.itinerary.city ? `Your stay in ${booking.itinerary.city}` : "Your hotel stay");
   const legs = booking.itinerary.legs;
   if (legs?.length) return `${legs[0].from} → ${legs[legs.length - 1].to}`;

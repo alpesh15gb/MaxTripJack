@@ -35,4 +35,5 @@ export const bookingMigrations = [
   "034-hotel-catalogue-photo-order",
   "035-flight-price-alerts",
   "037-trip-insurance",
+  "038-cab-booking",
 ];

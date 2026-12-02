@@ -10,6 +10,7 @@ import { bookingBody,guestSchema } from "./providers/contracts";
 import { seal,unseal } from "./vault";
 import { runFlightServiceJob } from "./flight-service-runner";
 import { insuranceMinor, insuranceSupplierMinor } from "./checkout-insurance-contract";
+import { queueCabBooking } from "./cab-booking";
 import type { PoolClient } from "pg";
 
 const activeBooking = (status: string | undefined) => status === "PAID" || status === "BOOKING_PENDING";
@@ -31,6 +32,8 @@ export async function runBookingJob(){
   return true;
  }
  if(order.service_kind)return await runFlightServiceJob(job,order,lease);
+ // Cab orders are booked and paid by the cab job (book, then pay from the TripJack wallet).
+ if(order.product==="CAB"){await transaction(tx=>queueCabBooking(tx,order.id,lease));return true;}
  const product=order.product as Product;
  if(!job.attempted){
   stage='PAYMENT_CHECK';

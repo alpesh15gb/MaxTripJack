@@ -1,0 +1,63 @@
+/* Cabs & airport transfers (/cabs). Uses the Horizon tokens from horizon.css. */
+.cab-page { display: grid; gap: 20px; max-width: 1080px; margin: 0 auto; padding: 24px 16px 48px; }
+.cab-hero { padding: 28px; border-radius: var(--hz-radius, 20px); background: var(--hz-sand, #f8f5ef); }
+.cab-hero h1 { margin: 4px 0 6px; font-family: var(--hz-display, inherit); font-size: clamp(26px, 4vw, 38px); line-height: 1.1; }
+.cab-hero > p { max-width: 60ch; margin: 0 0 18px; color: var(--hz-ink-soft, #3c5266); }
+.cab-search { display: grid; gap: 14px; padding: 18px; border: 1px solid var(--hz-line, #e6dfd3); border-radius: 18px; background: #fff; box-shadow: var(--hz-shadow); }
+.cab-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.cab-tabs label { display: inline-flex; align-items: center; padding: 8px 14px; border: 1.5px solid var(--hz-line, #e6dfd3); border-radius: 999px; font-weight: 650; cursor: pointer; }
+.cab-tabs label.is-active { border-color: var(--hz-teal, #0a6b73); background: var(--hz-foam, #dff3f1); color: var(--hz-teal-deep, #075158); }
+.cab-tabs label:has(input:focus-visible) { outline: 2px solid var(--hz-teal, #0a6b73); outline-offset: 2px; }
+.cab-tabs input { position: absolute; opacity: 0; pointer-events: none; }
+.cab-tabs-small label { padding: 6px 12px; font-size: 14px; }
+.cab-search-grid, .cab-checkout-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.cab-field { position: relative; display: grid; gap: 4px; min-width: 0; }
+.cab-field label { font-size: 13px; font-weight: 700; }
+.cab-field label span { color: var(--hz-ink-soft, #3c5266); font-weight: 500; }
+.cab-field input, .cab-field select { width: 100%; min-height: 46px; padding: 10px 12px; border: 1.5px solid var(--hz-line, #e6dfd3); border-radius: 12px; background: #fff; font: inherit; }
+.cab-field input:focus, .cab-field select:focus { border-color: var(--hz-teal, #0a6b73); outline: none; box-shadow: 0 0 0 3px rgb(10 107 115 / 18%); }
+.cab-field small, .cab-search-note, .cab-terms { color: var(--hz-ink-soft, #3c5266); font-size: 12px; }
+.cab-field-wide { grid-column: 1 / -1; }
+.cab-place-list { position: absolute; z-index: 20; top: 100%; right: 0; left: 0; max-height: 280px; margin: 4px 0 0; padding: 6px; overflow: auto; list-style: none; border: 1px solid var(--hz-line, #e6dfd3); border-radius: 12px; background: #fff; box-shadow: var(--hz-shadow-lift); }
+.cab-place-list li { display: flex; gap: 8px; align-items: flex-start; padding: 9px 10px; border-radius: 8px; font-size: 14px; cursor: pointer; }
+.cab-place-list li[aria-selected="true"], .cab-place-list li:hover { background: var(--hz-foam, #dff3f1); }
+.cab-search-note { margin: 0; }
+.cab-search > .primary, .cab-pay { justify-self: start; min-height: 48px; padding: 0 28px; }
+.cab-alert { margin: 0; padding: 12px 14px; border-radius: 12px; background: #fdecea; color: #8a2412; }
+.cab-results h2, .cab-checkout h2 { margin: 0 0 4px; font-family: var(--hz-display, inherit); font-size: 22px; }
+.cab-results h2:focus { outline: none; }
+.cab-route { margin: 0 0 14px; color: var(--hz-ink-soft, #3c5266); font-size: 14px; overflow-wrap: anywhere; }
+.cab-options { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.cab-options article { display: grid; grid-template-columns: 120px 1fr auto; gap: 16px; align-items: center; padding: 14px; border: 1.5px solid var(--hz-line, #e6dfd3); border-radius: 16px; background: #fff; }
+.cab-options li.is-chosen article { border-color: var(--hz-teal, #0a6b73); box-shadow: 0 0 0 3px rgb(10 107 115 / 12%); }
+.cab-options img, .cab-option-art { width: 120px; height: 72px; object-fit: contain; border-radius: 10px; background: var(--hz-sand, #f8f5ef); }
+.cab-option-art { display: grid; place-items: center; color: var(--hz-teal-deep, #075158); }
+.cab-option-body { min-width: 0; }
+.cab-option-body h3 { margin: 0; font-size: 17px; }
+.cab-option-similar, .cab-option-policy { margin: 2px 0 0; color: var(--hz-ink-soft, #3c5266); font-size: 13px; }
+.cab-option-facts { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+.cab-option-facts span { padding: 3px 8px; border-radius: 999px; background: var(--hz-sand, #f8f5ef); font-size: 12px; font-weight: 600; }
+.cab-option-price { display: grid; gap: 4px; justify-items: end; text-align: right; }
+.cab-option-price strong { font-size: 20px; }
+.cab-option-price small { color: var(--hz-ink-soft, #3c5266); font-size: 12px; }
+.cab-option-price button { min-width: 110px; min-height: 40px; margin-top: 4px; }
+.cab-checkout { display: grid; gap: 16px; padding: 20px; border: 1px solid var(--hz-line, #e6dfd3); border-radius: 18px; background: #fff; scroll-margin-top: 90px; }
+.cab-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; padding: 14px; border-radius: 14px; background: var(--hz-sand, #f8f5ef); font-size: 14px; }
+.cab-summary h3, .cab-summary h4 { margin: 0 0 4px; }
+.cab-summary p { margin: 0 0 2px; overflow-wrap: anywhere; }
+.cab-summary ul { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.cab-summary li { display: flex; gap: 6px; align-items: baseline; }
+.cab-terms { margin: 0; }
+.cab-cancel { display: grid; gap: 8px; margin: 12px 0; padding: 14px; border: 1px solid var(--hz-line, #e6dfd3); border-radius: 14px; }
+.cab-cancel h3, .cab-cancel p { margin: 0; }
+.cab-cancel-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 640px) {
+  .cab-hero { padding: 18px 14px; }
+  .cab-search { padding: 14px; }
+  .cab-options article { grid-template-columns: 84px 1fr; gap: 10px; }
+  .cab-options img, .cab-option-art { width: 84px; height: 56px; }
+  .cab-option-price { grid-column: 1 / -1; grid-template-columns: 1fr auto; align-items: center; justify-items: start; text-align: left; }
+  .cab-option-price small { grid-row: 2; }
+  .cab-option-price button { grid-row: 1 / span 2; grid-column: 2; }
+  .cab-search > .primary, .cab-pay { justify-self: stretch; }
+}

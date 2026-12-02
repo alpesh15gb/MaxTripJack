@@ -88,7 +88,7 @@ function PrivateBookingStatus({ bookingId, paused, authenticated }: { bookingId:
   function retry() { setLoading(true); setRevision(value => value + 1); }
   const view = booking ? bookingStatusView(booking) : null;
   const documentName = view?.documentReady
-    ? booking?.product === 'HOTEL' ? 'Download voucher (PDF)' : 'Download flight confirmation (PDF)'
+    ? booking?.product === 'HOTEL' ? 'Download voucher (PDF)' : booking?.product === 'CAB' ? 'Download cab confirmation (PDF)' : 'Download flight confirmation (PDF)'
     : 'Download booking record (PDF)';
   return <main className={`page-shell booking-status-page stitch-voucher revamp-journey revamp-trip-status reference-confirmation${view?.confirmed ? ' voucher-confirmed' : ''}`} id={paused ? undefined : "main-content"}>
     <Link className="booking-status-back" href="/my-trips">← My trips</Link>
@@ -139,10 +139,10 @@ function PrivateBookingStatus({ bookingId, paused, authenticated }: { bookingId:
             <div className="voucher-doc"><div><small>Supplier reference</small><strong>{booking.supplierBookingId || "Awaiting supplier reference"}</strong></div>
               <a className="primary" href={`/api/bookings/${booking.id}/document`}><TravelIcon name="receipt" size={18} />{view!.documentReady?'Download confirmation PDF':'Download booking record (PDF)'}</a></div>
             {booking.passengers.length > 0 && <section className="voucher-party">
-              <h3><TravelIcon name="user" size={19}/>{booking.product === 'HOTEL' ? 'Guest details' : 'Traveller details'}</h3>
+              <h3><TravelIcon name="user" size={19}/>{booking.product === 'HOTEL' ? 'Guest details' : booking.product === 'CAB' ? 'Passenger' : 'Traveller details'}</h3>
               {booking.passengers.map((passenger, index) => <div className="booking-status-passenger" key={index}>
                 <span className="voucher-avatar" aria-hidden="true">{passenger.name?.trim().split(/\s+/).filter(Boolean).map(part => part[0]).slice(0,2).join('') || index + 1}</span>
-                <div><h4>{passenger.name || `${booking.product === "HOTEL" ? "Guest" : "Traveller"} ${index + 1}`}</h4>{booking.product === "HOTEL" ?
+                <div><h4>{passenger.name || `${booking.product === "HOTEL" ? "Guest" : "Traveller"} ${index + 1}`}</h4>{booking.product === "CAB" ? <p>Lead passenger · the driver contacts this person</p> : booking.product === "HOTEL" ?
                   <p>{Number.isInteger(passenger.roomIndex) && passenger.roomIndex! >= 0 && passenger.roomIndex! < (booking.itinerary.rooms?.length ?? 0) ? `Room ${passenger.roomIndex! + 1} · ` : ""}Guest on this stay</p> :
                   <><p>PNR: <strong>{passenger.pnrs.join(", ") || "Awaiting supplier reference"}</strong></p><p>Ticket: <strong>{passenger.tickets.join(", ") || "Ticket number pending"}</strong></p></>}</div>
               </div>)}</section>}
@@ -154,6 +154,7 @@ function PrivateBookingStatus({ bookingId, paused, authenticated }: { bookingId:
             <div><StitchSymbol name="calendar_month" size={18}/><p><strong>Changes &amp; cancellation</strong><a href="#manage-booking">See options for this booking</a>.</p></div>
             {booking.stay?.property.address && <div><StitchSymbol name="location_on" size={18}/><p><strong>Property directions</strong>{booking.stay.property.address}<br/><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(bookingStatusTitle(booking)+' '+booking.stay.property.address)}`} target="_blank" rel="noopener noreferrer">Open in Maps</a></p></div>}
           </section>}
+          {booking.product === 'CAB' && booking.cab && <CabCard booking={booking}/>}
           {booking.insurance && <section className="booking-status-card booking-status-insurance" aria-labelledby="insurance-title">
             <h2 id="insurance-title"><StitchSymbol name="health_and_safety" size={20}/> Travel insurance{booking.insurance.plan ? ` · ${booking.insurance.plan}` : ""}</h2>
             {booking.insurance.status === "ISSUED" ? <>
@@ -169,7 +170,7 @@ function PrivateBookingStatus({ bookingId, paused, authenticated }: { bookingId:
             <ol className="booking-status-steps">
               <li className={view!.paymentReceived || !view!.paymentRequired ? "is-complete" : "is-current"}><span className="booking-status-step-icon"><TravelIcon name={view!.paymentReceived || !view!.paymentRequired ? "check" : "clock"} size={19} /></span><div><h3>{!view!.paymentRequired ? "No payment required" : view!.paymentReceived ? "Payment received" : "Payment being checked"}</h3><p>{!view!.paymentRequired ? "There is no payment due for this record." : view!.paymentReceived ? "The payment provider has verified receipt." : booking.paymentStatus === "AUTHORIZED" ? "Payment is authorised; receipt is not yet confirmed." : booking.paymentStatus === "FAILED" ? "A failed payment is recorded. Contact support before trying again." : "A successful checkout screen alone does not confirm payment."}</p></div></li>
               <li className={view!.confirmed ? "is-complete" : view!.supplierStarted || booking.status === "PAID" ? "is-current" : "is-waiting"}><span className="booking-status-step-icon"><TravelIcon name={view!.confirmed ? "check" : "clock"} size={19} /></span><div><h3>{view!.confirmed ? "Supplier confirmed" : booking.status === "BOOKING_FAILED" ? "Booking not confirmed" : booking.status === "CANCELLED" ? "Supplier cancellation confirmed" : booking.status === "MANUAL_REVIEW" ? "Supplier outcome needs checking" : "Supplier confirmation"}</h3><p>{view!.confirmed ? "The supplier has confirmed the selected travel." : booking.status === "CANCELLED" ? "This booking is no longer active." : "Your payment status and supplier confirmation are tracked separately."}</p></div></li>
-              <li className={view!.documentReady ? "is-complete" : view!.confirmed ? "is-current" : "is-waiting"}><span className="booking-status-step-icon"><TravelIcon name={view!.documentReady ? "check" : "receipt"} size={19} /></span><div><h3>{booking.product === "HOTEL" ? "Stay confirmation" : booking.serviceKind === "ANCILLARY" ? "Extras confirmation" : "Flight ticket"}</h3><p>{view!.documentReady ? "See the confirmation details and PDF on this page." : view!.confirmed ? "The supplier has not provided a ticket number yet." : "Available after supplier confirmation."}</p></div></li>
+              <li className={view!.documentReady ? "is-complete" : view!.confirmed ? "is-current" : "is-waiting"}><span className="booking-status-step-icon"><TravelIcon name={view!.documentReady ? "check" : "receipt"} size={19} /></span><div><h3>{booking.product === "CAB" ? "Cab confirmation" : booking.product === "HOTEL" ? "Stay confirmation" : booking.serviceKind === "ANCILLARY" ? "Extras confirmation" : "Flight ticket"}</h3><p>{view!.documentReady ? "See the confirmation details and PDF on this page." : view!.confirmed ? "The supplier has not provided a ticket number yet." : "Available after supplier confirmation."}</p></div></li>
             </ol>
             <div className="booking-status-refresh"><span>{checkedAt ? `Last checked ${checkedAt.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}` : "Checking status"}{view!.poll ? " · Updates automatically" : ""}</span><button className="secondary" disabled={loading} onClick={retry}><TravelIcon name="refresh" size={16} />{loading ? "Checking…" : "Refresh status"}</button></div>
           </section>
@@ -199,10 +200,35 @@ function PrivateBookingStatus({ bookingId, paused, authenticated }: { bookingId:
 
 function ItinerarySummary({ booking }: { booking: BookingStatusDetails }) {
   const trip = booking.itinerary;
+  if (booking.product === "CAB") return <div className="booking-status-itinerary"><p><strong>Pickup</strong> {trip.pickup ?? "Pickup point"}</p><p><strong>Drop-off</strong> {trip.drop ?? "Drop-off point"}</p><p><strong>Pickup time</strong> {cabTime(trip.pickupAt)}</p>{trip.returnAt && <p><strong>Return pickup</strong> {cabTime(trip.returnAt)}</p>}{trip.passengers ? <p>{trip.passengers} passenger{trip.passengers === 1 ? "" : "s"}</p> : null}</div>;
   if (booking.product === "HOTEL") {
     const guests = trip.rooms?.reduce((total, room) => total + room.adults + (room.children ?? room.childAge?.length ?? 0), 0);
     return <div className="booking-status-itinerary"><p><strong>Check-in</strong> {bookingStatusDate(trip.checkIn)}</p><p><strong>Check-out</strong> {bookingStatusDate(trip.checkOut)}</p>{trip.rooms?.length ? <p>{trip.rooms.length} room{trip.rooms.length === 1 ? "" : "s"}{guests ? ` · ${guests} guest${guests === 1 ? "" : "s"}` : ""}</p> : null}</div>;
   }
   const guests = (trip.adults ?? 0) + (trip.children ?? 0) + (trip.infants ?? 0);
   return <div className="booking-status-itinerary">{trip.legs?.length ? trip.legs.map((leg, index) => <p key={index}><strong>{leg.from} → {leg.to}</strong> {bookingStatusDate(leg.date)}</p>) : <><p><strong>Departure</strong> {bookingStatusDate(trip.date)}</p>{trip.returnDate && <p><strong>Return</strong> {bookingStatusDate(trip.returnDate)}</p>}</>}{guests > 0 && <p>{guests} traveller{guests === 1 ? "" : "s"}</p>}</div>;
+}
+
+function cabTime(value?: string) {
+  if (!value || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return "Time unavailable";
+  const date = new Date(`${value}:00+05:30`);
+  return new Intl.DateTimeFormat("en-IN", {weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata"}).format(date);
+}
+
+/** TripJack cab: progress, live tracking once confirmed, and the refund after a cancellation. */
+function CabCard({ booking }: { booking: BookingStatusDetails }) {
+  const cab = booking.cab!, trip = booking.itinerary;
+  const ride = cab.rideStatus && cab.rideStatus !== "NOT_STARTED" ? cab.rideStatus.replaceAll("_", " ").toLowerCase() : null;
+  return <section className="booking-status-card booking-status-cab" aria-labelledby="cab-title">
+    <h2 id="cab-title"><TravelIcon name="bus" size={20}/> {trip.vehicle ?? "Your cab"}{trip.similar ? <small> · {trip.similar}</small> : null}</h2>
+    {cab.status === "CONFIRMED" ? <>
+      <p>Your cab is booked with TripJack{cab.supplierBookingId ? <> (reference <strong>{cab.supplierBookingId}</strong>)</> : null}. Driver and vehicle details are shared closer to pickup.{ride ? ` Ride status: ${ride}.` : ""}</p>
+      {cab.trackingLink && <a className="primary" href={cab.trackingLink} target="_blank" rel="noopener noreferrer"><StitchSymbol name="near_me" size={18}/> Track your cab</a>}
+      {cab.helpline && <p className="booking-status-cab-help">{cab.helpline}</p>}
+    </> : cab.status === "CANCELLED" ? <p role="status">This cab is cancelled.{cab.refundDueMinor ? ` Our team will refund ${bookingStatusMoney(String(cab.refundDueMinor), booking.currency)} to your original payment method.` : " No refund is due under the cancellation policy."}</p>
+    : cab.status === "CANCELLING" ? <p role="status">Your cancellation is being confirmed with TripJack. We will update you here.</p>
+    : cab.status === "FAILED" ? <p role="status">We could not book this cab. Our team will refund your payment to your original payment method.</p>
+    : cab.status === "REVIEW" ? <p role="status">Our team is checking this cab booking with TripJack. Do not pay again; we will update you here.</p>
+    : <p role="status">Payment received. We’re booking your cab with TripJack; this usually takes a minute.</p>}
+  </section>;
 }
